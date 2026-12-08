@@ -35,8 +35,8 @@ describe('RestaurantsService', () => {
     approvedAt: null,
     approvalNote: null,
     legalName: null,
-    commercialRegistrationNumber: null,
-    taxCardNumber: null,
+    tradeRegistryNumber: null,
+    vkn: null,
     contactPhone: null,
     cuisineTags: [],
     createdAt: new Date(),
@@ -338,7 +338,7 @@ describe('RestaurantsService', () => {
     it('never puts the private application details in the public card', async () => {
       repo.findById.mockResolvedValue({ ...complete, approvalStatus: 'APPROVED' });
       const card = await service.getById('r1');
-      for (const field of ['legalName', 'commercialRegistrationNumber', 'taxCardNumber', 'contactPhone', 'approvalNote']) {
+      for (const field of ['legalName', 'tradeRegistryNumber', 'vkn', 'contactPhone', 'approvalNote']) {
         expect(card).not.toHaveProperty(field);
       }
     });
@@ -378,7 +378,7 @@ describe('RestaurantsService', () => {
     });
 
     it('asks only for the legal name among the legal details (owner decision)', async () => {
-      repo.findById.mockResolvedValue({ ...complete, commercialRegistrationNumber: null, taxCardNumber: null });
+      repo.findById.mockResolvedValue({ ...complete, tradeRegistryNumber: null, vkn: null });
       repo.submitIfSubmittable.mockResolvedValue({ ...complete, approvalStatus: 'SUBMITTED', submittedAt: SUBMITTED_AT });
       await expect(service.submit('r1', 'owner-1')).resolves.toMatchObject({ approvalStatus: 'SUBMITTED' });
     });

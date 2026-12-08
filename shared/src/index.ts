@@ -7,6 +7,7 @@ export * from './utils/id';
 export * from './utils/egyptian-mobile';
 export * from './utils/turkish-mobile';
 export * from './utils/currency';
+export * from './utils/turkish-national-id';
 export * from './utils/pii-mask';
 export * from './utils/geo';
 export * from './utils/typeorm-safety';

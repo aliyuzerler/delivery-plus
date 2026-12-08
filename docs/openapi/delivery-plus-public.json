@@ -6212,13 +6212,13 @@
             "nullable": true,
             "description": "#208: the registered name; the only legal detail required to submit. Never public."
           },
-          "commercialRegistrationNumber": {
+          "tradeRegistryNumber": {
             "type": "string",
             "maxLength": 50,
             "nullable": true,
             "description": "#208: optional. Never public."
           },
-          "taxCardNumber": {
+          "vkn": {
             "type": "string",
             "maxLength": 50,
             "nullable": true,
@@ -6275,13 +6275,13 @@
             "nullable": true,
             "description": "#208: the registered name; the only legal detail required to submit. Never public."
           },
-          "commercialRegistrationNumber": {
+          "tradeRegistryNumber": {
             "type": "string",
             "maxLength": 50,
             "nullable": true,
             "description": "#208: optional. Never public."
           },
-          "taxCardNumber": {
+          "vkn": {
             "type": "string",
             "maxLength": 50,
             "nullable": true,
@@ -6412,8 +6412,8 @@
               "approvedAt",
               "approvalNote",
               "legalName",
-              "commercialRegistrationNumber",
-              "taxCardNumber",
+              "tradeRegistryNumber",
+              "vkn",
               "contactPhone",
               "lastReview"
             ],
@@ -6447,11 +6447,11 @@
                 "type": "string",
                 "nullable": true
               },
-              "commercialRegistrationNumber": {
+              "tradeRegistryNumber": {
                 "type": "string",
                 "nullable": true
               },
-              "taxCardNumber": {
+              "vkn": {
                 "type": "string",
                 "nullable": true
               },

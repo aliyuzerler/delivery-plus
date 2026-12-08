@@ -40,7 +40,7 @@ export class RegisterDto extends SessionAppField {
   fullName!: string;
 
   @ApiPropertyOptional({
-    description: 'Optional Egyptian mobile number (010/011/012/015), any common form; stored as E.164 +201XXXXXXXXX (#152).',
+    description: 'Optional Turkish mobile number (050x/053x/054x/055x), any common form; stored as E.164 +905XXXXXXXXX (#152).',
     example: '+905321234567',
   })
   @IsOptional()

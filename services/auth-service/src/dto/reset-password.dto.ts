@@ -3,7 +3,7 @@ import { ApiProperty } from '@nestjs/swagger';
 import { IsString, Matches, MinLength } from 'class-validator';
 
 export class ResetPasswordDto {
-  @ApiProperty({ description: 'Egyptian mobile of the account, any common form.', example: '05321234567' })
+  @ApiProperty({ description: 'Turkish mobile of the account, any common form.', example: '05321234567' })
   @TurkishMobile()
   phone!: string;
 

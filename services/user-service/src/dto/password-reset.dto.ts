@@ -4,7 +4,7 @@ import { IsString, Matches } from 'class-validator';
 
 export class PasswordResetSendDto {
   @ApiProperty({
-    description: 'Egyptian mobile (010/011/012/015), any common form; normalized to E.164.',
+    description: 'Turkish mobile (050x/053x/054x/055x), any common form; normalized to E.164.',
     example: '05321234567',
   })
   @TurkishMobile()
@@ -13,7 +13,7 @@ export class PasswordResetSendDto {
 
 export class PasswordResetVerifyDto {
   @ApiProperty({
-    description: 'Egyptian mobile (010/011/012/015), any common form; normalized to E.164.',
+    description: 'Turkish mobile (050x/053x/054x/055x), any common form; normalized to E.164.',
     example: '05321234567',
   })
   @TurkishMobile()

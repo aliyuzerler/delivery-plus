@@ -32,7 +32,7 @@ import {
 } from '../common/application-errors';
 
 /** #208: fields reviewed with the application; legal details change only before approval. */
-const LEGAL_FIELDS = ['legalName', 'commercialRegistrationNumber', 'taxCardNumber'] as const;
+const LEGAL_FIELDS = ['legalName', 'tradeRegistryNumber', 'vkn'] as const;
 /** #208: what customers see of the restaurant, frozen while a reviewer looks at it. */
 const REVIEWED_FIELDS = ['name', 'address', 'latitude', 'longitude'] as const;
 const ALL_APPROVAL_STATUSES: readonly RestaurantApprovalStatus[] = ['DRAFT', 'SUBMITTED', 'APPROVED', 'REJECTED'];
@@ -44,8 +44,8 @@ export interface OwnerRestaurantDto extends PublicRestaurantDto {
   approvedAt: Date | null;
   approvalNote: string | null;
   legalName: string | null;
-  commercialRegistrationNumber: string | null;
-  taxCardNumber: string | null;
+  tradeRegistryNumber: string | null;
+  vkn: string | null;
   contactPhone: string | null;
   lastReview: { decision: RestaurantReview['decision']; note: string | null; reviewedAt: Date } | null;
 }
@@ -334,8 +334,8 @@ export class RestaurantsService {
       approvedAt: restaurant.approvedAt ?? null,
       approvalNote: restaurant.approvalNote ?? null,
       legalName: restaurant.legalName ?? null,
-      commercialRegistrationNumber: restaurant.commercialRegistrationNumber ?? null,
-      taxCardNumber: restaurant.taxCardNumber ?? null,
+      tradeRegistryNumber: restaurant.tradeRegistryNumber ?? null,
+      vkn: restaurant.vkn ?? null,
       contactPhone: restaurant.contactPhone ?? null,
       lastReview: latest ? { decision: latest.decision, note: latest.note, reviewedAt: latest.reviewedAt } : null,
     };

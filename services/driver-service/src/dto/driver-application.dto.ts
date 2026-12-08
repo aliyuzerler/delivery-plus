@@ -1,7 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { IsISO8601, IsIn, IsString, Matches, MaxLength, MinLength, ValidateIf } from 'class-validator';
-import { PRIVATE_DOCUMENT_CONTENT_TYPES } from '@food-delivery/shared';
+import { PRIVATE_DOCUMENT_CONTENT_TYPES, TurkishNationalId } from '@food-delivery/shared';
 
 const DATE_ONLY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
@@ -9,13 +9,13 @@ const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? val
 /** PUT /drivers/me/application (#207): the application fields, while it is a draft. */
 export class SaveDriverApplicationDto {
   @ApiProperty({
-    description: 'The 14-digit Egyptian national ID. Only its last 4 digits and a keyed hash are stored.',
-    example: '29001011234567',
+    description: 'The 11-digit Turkish national ID (TCKN). Only its last 4 digits and a keyed hash are stored.',
+    example: '34000000074',
     writeOnly: true,
   })
   @IsString()
   @Transform(trim)
-  @Matches(/^[23]\d{13}$/, { message: 'nationalIdNumber must be a 14-digit Egyptian national ID' })
+  @TurkishNationalId()
   nationalIdNumber!: string;
 
   @ApiProperty({ description: 'Driving licence expiry date, YYYY-MM-DD (Istanbul).', example: '2028-05-31' })

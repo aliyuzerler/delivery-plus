@@ -703,10 +703,10 @@ async function assertRestaurantApplication(customerAuth: { headers: { Authorizat
     axios.post(`${API_URL}/api/restaurants/${id}/review`, { decision: 'APPROVED', submittedAt: first.submittedAt }, ownerAuth),
   );
 
-  await axios.post(`${API_URL}/api/restaurants/${id}/review`, { decision: 'REJECTED', note: 'Add your tax card', submittedAt: first.submittedAt }, admin);
+  await axios.post(`${API_URL}/api/restaurants/${id}/review`, { decision: 'REJECTED', note: 'Add your tax identity number', submittedAt: first.submittedAt }, admin);
   const [rejected] = (await axios.get(`${API_URL}/api/restaurants/me`, ownerAuth)).data;
 
-  await axios.patch(`${API_URL}/api/restaurants/${id}`, { taxCardNumber: '123-456-789' }, ownerAuth);
+  await axios.patch(`${API_URL}/api/restaurants/${id}`, { vkn: '1234567890' }, ownerAuth);
   const second = (await axios.post(`${API_URL}/api/restaurants/${id}/submit`, {}, ownerAuth)).data;
   const staleReview = await failure(
     axios.post(`${API_URL}/api/restaurants/${id}/review`, { decision: 'APPROVED', submittedAt: first.submittedAt }, admin),

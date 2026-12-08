@@ -71,13 +71,13 @@ export class Restaurant {
 
   /** #208: optional; never public. */
   @Column({ type: 'varchar', length: 50, nullable: true })
-  commercialRegistrationNumber!: string | null;
+  tradeRegistryNumber!: string | null;
 
   /** #208: optional; never public. */
   @Column({ type: 'varchar', length: 50, nullable: true })
-  taxCardNumber!: string | null;
+  vkn!: string | null;
 
-  /** #208: Egyptian mobile in E.164, required to submit; drivers reach the restaurant on it (#211). Never public. */
+  /** #208: Turkish mobile in E.164, required to submit; drivers reach the restaurant on it (#211). Never public. */
   @Column({ type: 'varchar', length: 20, nullable: true })
   contactPhone!: string | null;
 

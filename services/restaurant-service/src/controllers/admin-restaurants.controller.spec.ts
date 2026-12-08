@@ -36,7 +36,7 @@ describe('admin restaurants DTOs (#214)', () => {
 });
 
 describe('InternalRestaurantsController (#214)', () => {
-  const restaurants = { findByOwner: jest.fn().mockResolvedValue([{ id: 'r1', taxCardNumber: 'x' }]) };
+  const restaurants = { findByOwner: jest.fn().mockResolvedValue([{ id: 'r1', vkn: 'x' }]) };
   const controller = new InternalRestaurantsController(restaurants as never);
 
   it('is SYSTEM-only, gives user-service the ids, and refuses other services', async () => {

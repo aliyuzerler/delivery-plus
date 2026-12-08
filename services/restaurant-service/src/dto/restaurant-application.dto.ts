@@ -21,7 +21,10 @@ const trimOrNull = ({ value }: { value: unknown }) => {
   return trimmed === '' ? null : trimmed;
 };
 
-const REGISTRATION_NUMBER = /^[0-9A-Za-z][0-9A-Za-z/ -]{0,49}$/;
+/** Faz 1: VKN 10 hane, münferit işletmeler için TCKN 11 hane. */
+const VKN = /^\d{10,11}$/;
+/** Faz 1: ticaret sicil numarası — haneler, boşluklar ve tire. */
+const TRADE_REGISTRY_NUMBER = /^[\d][\d -]{3,19}$/;
 
 /**
  * #208: the application fields an owner can send with create or update. Only the legal name is required
@@ -36,22 +39,22 @@ export class RestaurantApplicationFieldsDto {
   @MaxLength(200)
   legalName?: string | null;
 
-  @ApiPropertyOptional({ description: 'Commercial registration number. Optional. Never public.', maxLength: 50 })
+  @ApiPropertyOptional({ description: 'Trade registry number (ticaret sicil numarası). Optional. Never public.', maxLength: 20, example: '123456' })
   @IsOptional()
   @Transform(trimOrNull)
   @IsString()
-  @Matches(REGISTRATION_NUMBER, { message: 'commercialRegistrationNumber may contain only letters, digits, spaces, "-" and "/"' })
-  commercialRegistrationNumber?: string | null;
+  @Matches(TRADE_REGISTRY_NUMBER, { message: 'tradeRegistryNumber may contain only digits, spaces and "-"' })
+  tradeRegistryNumber?: string | null;
 
-  @ApiPropertyOptional({ description: 'Tax card number. Optional. Never public.', maxLength: 50 })
+  @ApiPropertyOptional({ description: 'Tax identity number: VKN (10 digits) or TCKN for sole proprietors (11 digits). Optional. Never public.', maxLength: 11, example: '1234567890' })
   @IsOptional()
   @Transform(trimOrNull)
   @IsString()
-  @Matches(REGISTRATION_NUMBER, { message: 'taxCardNumber may contain only letters, digits, spaces, "-" and "/"' })
-  taxCardNumber?: string | null;
+  @Matches(VKN, { message: 'vkn must be 10 digits (VKN) or 11 digits (TCKN)' })
+  vkn?: string | null;
 
   @ApiPropertyOptional({
-    description: 'Egyptian mobile the restaurant answers, stored as E.164 (+201XXXXXXXXX). Required to submit. Never public.',
+    description: 'Turkish mobile the restaurant answers, stored as E.164 (+905XXXXXXXXX). Required to submit. Never public.',
     example: '05321234567',
   })
   @IsOptional()

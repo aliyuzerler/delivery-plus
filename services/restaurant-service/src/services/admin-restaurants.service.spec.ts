@@ -14,8 +14,8 @@ const restaurant = (id: string, ownerId: string) => ({
   contactPhone: '+905321111111',
   submittedAt: null,
   approvedAt: null,
-  taxCardNumber: '123',
-  commercialRegistrationNumber: '456',
+  vkn: '1234567890',
+  tradeRegistryNumber: '456',
   createdAt: new Date('2026-11-01T00:00:00Z'),
 });
 
@@ -49,7 +49,7 @@ describe('AdminRestaurantsService (#214)', () => {
       20,
     );
     expect(result.items[0]).toMatchObject({ id: 'r1', ownerName: 'Mona Ali' });
-    expect(result.items[0]).not.toHaveProperty('taxCardNumber');
+    expect(result.items[0]).not.toHaveProperty('vkn');
   });
 
   it('searches by the exact phone', async () => {

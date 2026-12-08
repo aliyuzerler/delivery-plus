@@ -3609,8 +3609,8 @@
           "approvedAt",
           "approvalNote",
           "legalName",
-          "commercialRegistrationNumber",
-          "taxCardNumber",
+          "tradeRegistryNumber",
+          "vkn",
           "contactPhone",
           "lastReview",
           "ownerId",
@@ -3693,11 +3693,11 @@
             "type": "string",
             "nullable": true
           },
-          "commercialRegistrationNumber": {
+          "tradeRegistryNumber": {
             "type": "string",
             "nullable": true
           },
-          "taxCardNumber": {
+          "vkn": {
             "type": "string",
             "nullable": true
           },

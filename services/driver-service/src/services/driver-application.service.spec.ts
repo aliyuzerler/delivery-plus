@@ -15,7 +15,7 @@ import { DriverApplicationService, applicationStatus, istanbulDate } from './dri
 
 const DRIVER_ID = '0b6c3c1e-5d0f-4d7e-9a43-1f6f8e2b7a10';
 const NOW = new Date('2026-11-07T10:00:00Z');
-const VALID = { nationalIdNumber: '29001011234567', drivingLicenceExpiresOn: '2028-05-31', vehicleLicenceExpiresOn: '2027-01-15' };
+const VALID = { nationalIdNumber: '34000000074', drivingLicenceExpiresOn: '2028-05-31', vehicleLicenceExpiresOn: '2027-01-15' };
 
 function driver(overrides: Partial<DriverApplicationRow> = {}): DriverApplicationRow {
   return {
@@ -90,11 +90,11 @@ describe('DriverApplicationService (#207)', () => {
       await service.saveApplication(DRIVER_ID, VALID, NOW);
 
       const saved = repository.saveFieldsIfEditable.mock.calls[0][1];
-      expect(saved.nationalIdLast4).toBe('4567');
+      expect(saved.nationalIdLast4).toBe('0074');
       expect(saved.nationalIdHash).toBe(
-        createHmac('sha256', LOCAL_NATIONAL_ID_HMAC_SECRET).update('national-id:v1:29001011234567').digest('hex'),
+        createHmac('sha256', LOCAL_NATIONAL_ID_HMAC_SECRET).update('national-id:v1:34000000074').digest('hex'),
       );
-      expect(JSON.stringify(saved)).not.toContain('29001011234567');
+      expect(JSON.stringify(saved)).not.toContain('34000000074');
     });
 
     it('gives a different hash under a different secret', async () => {
