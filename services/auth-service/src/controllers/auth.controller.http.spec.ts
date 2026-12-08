@@ -388,7 +388,7 @@ describe('Auth sessions over HTTP (#34)', () => {
   });
 
   describe('password forgot / reset (#35)', () => {
-    const PHONE = '+201012345678';
+    const PHONE = '+905321234567';
     const NEW_PASSWORD = 'a-new-password-123';
 
     it('POST /auth/password/forgot is public and answers 202 with a message', async () => {

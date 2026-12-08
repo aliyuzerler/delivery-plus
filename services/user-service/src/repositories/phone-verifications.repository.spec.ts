@@ -15,7 +15,7 @@ describe('PhoneVerificationsRepository purpose scoping (#35)', () => {
     };
     return { inner, outer, repository: new PhoneVerificationsRepository(outer as never) };
   }
-  const row = { id: 'v-1', userId: 'u-1', phone: '+201012345678', codeHash: 'h', expiresAt: new Date() };
+  const row = { id: 'v-1', userId: 'u-1', phone: '+905321234567', codeHash: 'h', expiresAt: new Date() };
 
   it('reads the latest row and both send counts for the given purpose only', async () => {
     const { inner, repository } = setup();

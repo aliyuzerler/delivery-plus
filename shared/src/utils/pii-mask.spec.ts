@@ -1,9 +1,9 @@
 import { maskEmail, maskPhone } from './pii-mask';
 
 describe('PII masking (#317)', () => {
-  it('masks an Egyptian mobile to the country code, operator prefix and last three digits', () => {
-    expect(maskPhone('+201012345123')).toBe('+20 10•• ••• 123');
-    expect(maskPhone('+201512345678')).toBe('+20 15•• ••• 678');
+  it('masks a Turkish mobile to the country code, operator group and last three digits', () => {
+    expect(maskPhone('+905321234123')).toBe('+90 53•• ••• 123');
+    expect(maskPhone('+905012345678')).toBe('+90 50•• ••• 678');
   });
 
   it('masks other numbers to their last three digits, and nothing to null', () => {
@@ -20,7 +20,7 @@ describe('PII masking (#317)', () => {
   });
 
   it('never leaks more than the last three digits', () => {
-    const masked = maskPhone('+201098765432') as string;
-    expect(masked.replace(/\D/g, '')).toBe('2010432');
+    const masked = maskPhone('+905329876543') as string;
+    expect(masked.replace(/\D/g, '')).toBe('9053543');
   });
 });

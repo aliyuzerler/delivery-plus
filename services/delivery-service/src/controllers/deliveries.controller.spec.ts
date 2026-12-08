@@ -32,7 +32,7 @@ describe('DeliveriesController', () => {
   it("adds the driver's phone for the order's customer only (#211)", async () => {
     const delivery = { id: 'delivery-1', status: 'IN_TRANSIT', driverId: 'driver-1' };
     const service = { getByOrderId: jest.fn().mockResolvedValue(delivery) };
-    const phones = { forCustomer: jest.fn().mockResolvedValue('+201000000003') };
+    const phones = { forCustomer: jest.fn().mockResolvedValue('+905320000000') };
     const controller = new DeliveriesController(
       service as any,
       { getCard: jest.fn().mockResolvedValue(null) } as unknown as DriverCardService,
@@ -43,7 +43,7 @@ describe('DeliveriesController', () => {
     );
 
     const customer = await controller.getByOrderId('order-1', { sub: 'customer-1', role: UserRole.CUSTOMER } as JwtPayload, 'Bearer t');
-    expect(customer).toMatchObject({ driverPhone: '+201000000003' });
+    expect(customer).toMatchObject({ driverPhone: '+905320000000' });
     expect(phones.forCustomer).toHaveBeenCalledWith(delivery, 'customer-1');
 
     for (const role of [UserRole.RESTAURANT_OWNER, UserRole.ADMIN, UserRole.DRIVER]) {

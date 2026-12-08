@@ -23,9 +23,9 @@ describe('admin users DTOs (#214)', () => {
   });
 
   it('normalizes the searched phone to E.164 and the email to lowercase', async () => {
-    const phone = plainToInstance(AdminSearchUsersDto, { phone: '01012345678' });
+    const phone = plainToInstance(AdminSearchUsersDto, { phone: '05321234567' });
     expect(await validate(phone)).toHaveLength(0);
-    expect(phone.phone).toBe('+201012345678');
+    expect(phone.phone).toBe('+905321234567');
     const email = plainToInstance(AdminSearchUsersDto, { email: '  Someone@Example.COM ' });
     expect(await validate(email)).toHaveLength(0);
     expect(email.email).toBe('someone@example.com');

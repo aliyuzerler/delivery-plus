@@ -11,7 +11,7 @@ const restaurant = (id: string, ownerId: string) => ({
   latitude: 30.06,
   longitude: 31.22,
   deliveryRadiusKm: '5.00',
-  contactPhone: '+201011111111',
+  contactPhone: '+905321111111',
   submittedAt: null,
   approvedAt: null,
   taxCardNumber: '123',
@@ -56,8 +56,8 @@ describe('AdminRestaurantsService (#214)', () => {
     const { service, restaurants, lookups } = setup();
     restaurants.findByContactPhone.mockResolvedValue([restaurant('r1', 'o1')]);
     lookups.names.mockResolvedValue(null);
-    const result = await service.search('+201011111111');
-    expect(restaurants.findByContactPhone).toHaveBeenCalledWith('+201011111111');
+    const result = await service.search('+905321111111');
+    expect(restaurants.findByContactPhone).toHaveBeenCalledWith('+905321111111');
     expect(result.items[0].ownerName).toBeNull();
   });
 
@@ -80,13 +80,13 @@ describe('AdminRestaurantsService (#214)', () => {
     const { service, restaurants, lookups } = setup();
     restaurants.findByContactPhone.mockResolvedValue([restaurant('r1', 'o1')]);
     lookups.names.mockResolvedValue(new Map());
-    expect((await service.search('+201011111111')).items[0].contactPhone).toBe('+20 10•• ••• 111');
+    expect((await service.search('+905321111111')).items[0].contactPhone).toBe('+90 53•• ••• 111');
 
     restaurants.findById.mockResolvedValue(restaurant('r1', 'o1'));
-    await expect(service.revealContactPhone({ id: 'staff-1' }, 'r1', 'Calling the owner')).resolves.toEqual({ field: 'contactPhone', value: '+201011111111' });
+    await expect(service.revealContactPhone({ id: 'staff-1' }, 'r1', 'Calling the owner')).resolves.toEqual({ field: 'contactPhone', value: '+905321111111' });
     const [, params] = restaurants.manager.query.mock.calls[0];
     expect(JSON.parse(params[2]).payload).toMatchObject({ action: 'pii.reveal', targetType: 'RESTAURANT', after: { field: 'contactPhone' } });
-    expect(params[2]).not.toContain('1011111111');
+    expect(params[2]).not.toContain('5321111111');
   });
 });
 

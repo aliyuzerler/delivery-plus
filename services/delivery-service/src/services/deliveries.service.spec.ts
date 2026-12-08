@@ -100,7 +100,7 @@ describe('DeliveriesService', () => {
     outbox = { kick: jest.fn() };
     restaurantClient = { getRestaurant: jest.fn() } as unknown as jest.Mocked<RestaurantServiceClient>;
     ledger = { appendOnce: jest.fn() };
-    contacts = { forDriver: jest.fn().mockResolvedValue({ customerPhone: '+201000000001', restaurantPhone: '+201000000002' }) };
+    contacts = { forDriver: jest.fn().mockResolvedValue({ customerPhone: '+905320000000', restaurantPhone: '+905320000000' }) };
     service = new DeliveriesService(
       deliveries,
       orderClient,
@@ -335,8 +335,8 @@ describe('DeliveriesService', () => {
         dropOff: { address: '9 Nile Corniche', notes: 'Gate 42', latitude: 30.0444, longitude: 31.2357 },
         order: { id: 'order-1', items: [{ name: 'Burger', quantity: 2 }], totalAmount: '19.98' },
         nextActions: ['pickup'],
-        customerPhone: '+201000000001',
-        restaurantPhone: '+201000000002',
+        customerPhone: '+905320000000',
+        restaurantPhone: '+905320000000',
       });
       // #211: the contacts for this delivery, the order's customer and restaurant, shown to this driver.
       expect(contacts.forDriver).toHaveBeenCalledWith(assigned, { customerId: fullOrder.customerId, restaurantId: fullOrder.restaurantId }, 'user-1');

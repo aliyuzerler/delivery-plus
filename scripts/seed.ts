@@ -123,7 +123,7 @@ async function seed() {
       if (restaurant.approvalStatus !== 'SUBMITTED') {
         await axios.patch(
           `${API_URL}/api/restaurants/${restaurantId}`,
-          { legalName: 'Burger Palace LLC', contactPhone: '01000000000' },
+          { legalName: 'Burger Palace LLC', contactPhone: '05320000000' },
           ownerAuth,
         );
         submitted = (await axios.post(`${API_URL}/api/restaurants/${restaurantId}/submit`, {}, ownerAuth)).data;

@@ -310,7 +310,7 @@ export async function seedRestaurant(
   // #208: submit and approve once the menu exists (a submit needs a category and an available item).
   restaurant = await approveRestaurant(restaurant, owner, admin, {
     legalName: seed.legalName ?? `${seed.name} LLC`,
-    contactPhone: seed.contactPhone ?? '01000000000',
+    contactPhone: seed.contactPhone ?? '05320000000',
   });
 
   if (restaurant.status !== seed.status) {

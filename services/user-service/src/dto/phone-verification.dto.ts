@@ -1,4 +1,4 @@
-import { EgyptianMobile } from '@food-delivery/shared';
+import { TurkishMobile } from '@food-delivery/shared';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsOptional, IsString, Matches } from 'class-validator';
 
@@ -6,10 +6,10 @@ export class StartPhoneVerificationDto {
   @ApiPropertyOptional({
     description:
       'A new Egyptian mobile to verify (a phone change); it becomes the profile phone only once the code is confirmed. Without it, the current profile phone gets the code.',
-    example: '01012345678',
+    example: '05321234567',
   })
   @IsOptional()
-  @EgyptianMobile()
+  @TurkishMobile()
   phone?: string;
 }
 

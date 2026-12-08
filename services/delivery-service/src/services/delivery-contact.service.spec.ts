@@ -11,9 +11,9 @@ describe('DeliveryContactService (#211)', () => {
 
   beforeEach(() => {
     users = {
-      getProfile: jest.fn(async (id: string) => ({ id, fullName: 'X', phone: id === 'customer-1' ? '+201000000001' : '+201000000003' })),
+      getProfile: jest.fn(async (id: string) => ({ id, fullName: 'X', phone: id === 'customer-1' ? '+905320000000' : '+905320000000' })),
     };
-    restaurants = { getContact: jest.fn().mockResolvedValue({ id: 'restaurant-1', contactPhone: '+201000000002' }) };
+    restaurants = { getContact: jest.fn().mockResolvedValue({ id: 'restaurant-1', contactPhone: '+905320000000' }) };
     drivers = { getDriver: jest.fn().mockResolvedValue({ id: 'driver-1', userId: 'driver-user-1' }) };
     reveals = { record: jest.fn().mockResolvedValue(undefined) };
     service = new DeliveryContactService(users as never, restaurants as never, drivers as never, reveals as never);
@@ -23,8 +23,8 @@ describe('DeliveryContactService (#211)', () => {
     'gives the driver the customer and restaurant phones while %s, and records the reveal',
     async (status) => {
       await expect(service.forDriver({ id: 'delivery-1', status }, parties, 'driver-user-1')).resolves.toEqual({
-        customerPhone: '+201000000001',
-        restaurantPhone: '+201000000002',
+        customerPhone: '+905320000000',
+        restaurantPhone: '+905320000000',
       });
       expect(reveals.record).toHaveBeenCalledWith('delivery-1', 'driver-user-1', 'DRIVER', ['customerPhone', 'restaurantPhone']);
     },
@@ -39,7 +39,7 @@ describe('DeliveryContactService (#211)', () => {
   });
 
   it("gives the customer the assigned driver's phone and records it", async () => {
-    await expect(service.forCustomer({ id: 'delivery-1', status: DeliveryStatus.IN_TRANSIT, driverId: 'driver-1' }, 'customer-1')).resolves.toBe('+201000000003');
+    await expect(service.forCustomer({ id: 'delivery-1', status: DeliveryStatus.IN_TRANSIT, driverId: 'driver-1' }, 'customer-1')).resolves.toBe('+905320000000');
     expect(users.getProfile).toHaveBeenCalledWith('driver-user-1');
     expect(reveals.record).toHaveBeenCalledWith('delivery-1', 'customer-1', 'CUSTOMER', ['driverPhone']);
   });
@@ -47,7 +47,7 @@ describe('DeliveryContactService (#211)', () => {
   it('returns null for a number that cannot be read, without failing, and records only what was shown', async () => {
     restaurants.getContact.mockRejectedValue(new Error('restaurant-service down'));
     await expect(service.forDriver({ id: 'delivery-1', status: DeliveryStatus.PICKED_UP }, parties, 'driver-user-1')).resolves.toEqual({
-      customerPhone: '+201000000001',
+      customerPhone: '+905320000000',
       restaurantPhone: null,
     });
     expect(reveals.record).toHaveBeenCalledWith('delivery-1', 'driver-user-1', 'DRIVER', ['customerPhone']);

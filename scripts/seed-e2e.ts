@@ -41,7 +41,7 @@ export const QA = {
   customer: {
     email: 'qa.customer@delivery-plus.test',
     fullName: 'QA Customer',
-    phone: '+20 100 000 0001',
+    phone: '+90 532 000 0001',
     address: '1 Test Street, Apt 1',
   },
   otherCustomer: {

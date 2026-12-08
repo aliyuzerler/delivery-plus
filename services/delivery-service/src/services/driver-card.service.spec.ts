@@ -17,7 +17,7 @@ describe('DriverCardService (#140)', () => {
     avatarUrl: 'https://cdn.test/u/1.jpg',
     // Fields that must never reach a card:
     email: 'omar@example.com',
-    phone: '+201092784342',
+    phone: '+905329278434',
     address: '1 Private St',
   };
 

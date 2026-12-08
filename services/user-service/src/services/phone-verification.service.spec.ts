@@ -26,7 +26,7 @@ describe('PhoneVerificationService (#153)', () => {
       createdByService: 'auth-service',
       email: 'mona@example.com',
       fullName: 'Mona Adel',
-      phone: '+201012345678',
+      phone: '+905321234567',
       phoneVerifiedAt: null,
       createdAt: now,
       updatedAt: now,
@@ -88,22 +88,22 @@ describe('PhoneVerificationService (#153)', () => {
       const result = await service().start(requester, undefined, now);
 
       expect(sent).toHaveLength(1);
-      expect(sent[0].to).toBe('+201012345678');
+      expect(sent[0].to).toBe('+905321234567');
       const code = /(\d{6})/.exec(sent[0].text)?.[1];
       expect(code).toHaveLength(6);
       expect(stored?.codeHash).toMatch(/^[0-9a-f]{64}$/);
       expect(stored?.codeHash).not.toContain(code);
       expect(result).toEqual({
-        phone: '+201012345678',
+        phone: '+905321234567',
         expiresAt: new Date(now.getTime() + PHONE_OTP_POLICY.ttlSeconds * 1000).toISOString(),
         resendAvailableAt: new Date(now.getTime() + PHONE_OTP_POLICY.resendCooldownSeconds * 1000).toISOString(),
       });
     });
 
     it('sends to a new number for a phone change, without changing the profile yet', async () => {
-      await service().start(requester, '+201198765432', now);
-      expect(sent[0].to).toBe('+201198765432');
-      expect(stored?.phone).toBe('+201198765432');
+      await service().start(requester, '+905429876543', now);
+      expect(sent[0].to).toBe('+905429876543');
+      expect(stored?.phone).toBe('+905429876543');
       expect(repo.consumeAndVerify).not.toHaveBeenCalled();
     });
 
@@ -154,7 +154,7 @@ describe('PhoneVerificationService (#153)', () => {
 
       const result = await service().verify(requester, code, now);
 
-      expect(repo.consumeAndVerify).toHaveBeenCalledWith(stored?.id, 'u-1', '+201012345678');
+      expect(repo.consumeAndVerify).toHaveBeenCalledWith(stored?.id, 'u-1', '+905321234567');
       expect(result.phoneVerifiedAt).toEqual(now);
       await expect(service().verify(requester, code, now)).rejects.toThrow('Request a new code first.');
     });
@@ -185,7 +185,7 @@ describe('PhoneVerificationService (#153)', () => {
 
     describe('password reset (#35)', () => {
     const flush = () => new Promise<void>((resolve) => setImmediate(resolve));
-    const phone = '+201012345678';
+    const phone = '+905321234567';
     const codeSent = () => /(\d{6})/.exec(sent[sent.length - 1].text)![1];
 
     it('texts a code to the verified phone and stores only its hash, for the reset purpose', async () => {
@@ -316,7 +316,7 @@ describe('SMS config (#153)', () => {
 describe('TestSmsSender (#153)', () => {
   it('keeps the message in Redis with a short expiry instead of sending it', async () => {
     const redis = { set: jest.fn().mockResolvedValue('OK') };
-    await new TestSmsSender(redis as never).send('+201012345678', 'Your code is 123456');
-    expect(redis.set).toHaveBeenCalledWith(testSmsKey('+201012345678'), 'Your code is 123456', 'EX', 900);
+    await new TestSmsSender(redis as never).send('+905321234567', 'Your code is 123456');
+    expect(redis.set).toHaveBeenCalledWith(testSmsKey('+905321234567'), 'Your code is 123456', 'EX', 900);
   });
 });

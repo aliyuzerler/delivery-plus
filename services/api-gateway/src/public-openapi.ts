@@ -637,7 +637,7 @@ export const ADMIN_SERVICE_DEFINITIONS: readonly {
         requestBody: {
           type: 'object',
           description: 'Exactly one of phone (Egyptian mobile, normalized to E.164) or email (lowercased).',
-          properties: { phone: { type: 'string', example: '01012345678' }, email: { type: 'string', format: 'email' } },
+          properties: { phone: { type: 'string', example: '05321234567' }, email: { type: 'string', format: 'email' } },
         },
       },
       {
@@ -835,7 +835,7 @@ export const ADMIN_SERVICE_DEFINITIONS: readonly {
         response: 'object',
         responseSchema: 'StaffRestaurantSearchResult',
         readOnly: true,
-        requestBody: { type: 'object', required: ['phone'], properties: { phone: { type: 'string', example: '01012345678' } } },
+        requestBody: { type: 'object', required: ['phone'], properties: { phone: { type: 'string', example: '05321234567' } } },
       },
       {
         method: 'get',
@@ -1311,13 +1311,13 @@ const baseSchemas = {
       customerPhone: {
         type: 'string',
         nullable: true,
-        example: '+201012345678',
+        example: '+905321234567',
         description: "#211: the customer's phone while the delivery is active, only for its driver; every reveal is recorded. Null when unknown.",
       },
       restaurantPhone: {
         type: 'string',
         nullable: true,
-        example: '+201112345678',
+        example: '+905421234567',
         description: "#211: the restaurant's contact phone while the delivery is active, only for its driver. Null when unknown.",
       },
     },
@@ -1344,7 +1344,7 @@ const baseSchemas = {
       driverPhone: {
         type: 'string',
         nullable: true,
-        example: '+201012345678',
+        example: '+905321234567',
         description:
           "#211: the driver's phone, for the order's customer only and only while the delivery is active (DRIVER_ASSIGNED, PICKED_UP, IN_TRANSIT); null otherwise. Every reveal is recorded.",
       },
@@ -1514,7 +1514,7 @@ const baseSchemas = {
       legalName: { type: 'string', minLength: 2, maxLength: 200, nullable: true, description: '#208: the registered name; the only legal detail required to submit. Never public.' },
       commercialRegistrationNumber: { type: 'string', maxLength: 50, nullable: true, description: '#208: optional. Never public.' },
       taxCardNumber: { type: 'string', maxLength: 50, nullable: true, description: '#208: optional. Never public.' },
-      contactPhone: { type: 'string', nullable: true, example: '01012345678', description: '#208: an Egyptian mobile, stored as E.164; required to submit. Never public.' },
+      contactPhone: { type: 'string', nullable: true, example: '05321234567', description: '#208: an Egyptian mobile, stored as E.164; required to submit. Never public.' },
       cuisineTags: { type: 'array', maxItems: 5, items: { type: 'string', minLength: 2, maxLength: 30 }, example: ['Burgers'] },
     },
   },
@@ -1529,7 +1529,7 @@ const baseSchemas = {
       legalName: { type: 'string', minLength: 2, maxLength: 200, nullable: true, description: '#208: the registered name; the only legal detail required to submit. Never public.' },
       commercialRegistrationNumber: { type: 'string', maxLength: 50, nullable: true, description: '#208: optional. Never public.' },
       taxCardNumber: { type: 'string', maxLength: 50, nullable: true, description: '#208: optional. Never public.' },
-      contactPhone: { type: 'string', nullable: true, example: '01012345678', description: '#208: an Egyptian mobile, stored as E.164; required to submit. Never public.' },
+      contactPhone: { type: 'string', nullable: true, example: '05321234567', description: '#208: an Egyptian mobile, stored as E.164; required to submit. Never public.' },
       cuisineTags: { type: 'array', maxItems: 5, items: { type: 'string', minLength: 2, maxLength: 30 }, example: ['Burgers'] },
     },
   },
@@ -1582,7 +1582,7 @@ const baseSchemas = {
           legalName: { type: 'string', nullable: true },
           commercialRegistrationNumber: { type: 'string', nullable: true },
           taxCardNumber: { type: 'string', nullable: true },
-          contactPhone: { type: 'string', nullable: true, example: '+201012345678' },
+          contactPhone: { type: 'string', nullable: true, example: '+905321234567' },
           lastReview: {
             type: 'object',
             nullable: true,

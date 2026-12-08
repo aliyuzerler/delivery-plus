@@ -3,7 +3,7 @@ import { ROLES_KEY, UserRole } from '@food-delivery/shared';
 import { InternalNamesController } from './internal-names.controller';
 
 describe('InternalNamesController (#214)', () => {
-  const profiles = { findByIds: jest.fn().mockResolvedValue([{ id: 'u1', fullName: 'Ali Hassan', email: 'ali@example.com', phone: '+201011111111' }]) };
+  const profiles = { findByIds: jest.fn().mockResolvedValue([{ id: 'u1', fullName: 'Ali Hassan', email: 'ali@example.com', phone: '+905321111111' }]) };
   const controller = new InternalNamesController(profiles as never);
 
   it('is SYSTEM-only', () => {

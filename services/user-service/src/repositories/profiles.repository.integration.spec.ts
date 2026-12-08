@@ -37,10 +37,10 @@ describeDb('ProfilesRepository staff directory (PostgreSQL integration, #214)', 
         [ids[key], email, fullName, phone, verified ? created : null, created],
       );
     };
-    await add('ahmed', 'Ahmed Hassan', 'ahmed@example.com', '+201011111111', true, '2026-11-01T00:00:00Z');
-    await add('mona', 'Mona Ahmed', 'Mona@Example.com', '+201022222222', false, '2026-11-02T00:00:00Z');
+    await add('ahmed', 'Ahmed Hassan', 'ahmed@example.com', '+905321111111', true, '2026-11-01T00:00:00Z');
+    await add('mona', 'Mona Ahmed', 'Mona@Example.com', '+905322222222', false, '2026-11-02T00:00:00Z');
     await add('percent', '100% Real', 'p@example.com', null, false, '2026-11-03T00:00:00Z');
-    await add('sara', 'Sara Ali', 'sara@example.com', '+201033333333', true, '2026-11-04T00:00:00Z');
+    await add('sara', 'Sara Ali', 'sara@example.com', '+905323333333', true, '2026-11-04T00:00:00Z');
   });
 
   afterAll(async () => {
@@ -71,8 +71,8 @@ describeDb('ProfilesRepository staff directory (PostgreSQL integration, #214)', 
   });
 
   it('finds by an exact E.164 phone, verified or not, and by an email in any case', async () => {
-    expect((await repo.findForAdminSearch({ phone: '+201022222222' })).map((r) => r.id)).toEqual([ids.mona]);
-    expect(await repo.findForAdminSearch({ phone: '+2010222' })).toEqual([]); // no prefix search
+    expect((await repo.findForAdminSearch({ phone: '+905322222222' })).map((r) => r.id)).toEqual([ids.mona]);
+    expect(await repo.findForAdminSearch({ phone: '+905322' })).toEqual([]); // no prefix search
     expect((await repo.findForAdminSearch({ email: 'mona@example.com' })).map((r) => r.id)).toEqual([ids.mona]);
     expect(await repo.findForAdminSearch({})).toEqual([]);
   });

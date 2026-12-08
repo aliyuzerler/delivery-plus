@@ -289,7 +289,7 @@ describe('RestaurantsService', () => {
   });
   describe('application and approval (#208)', () => {
     const draft: Restaurant = { ...baseRestaurant, approvalStatus: 'DRAFT' };
-    const complete: Restaurant = { ...draft, legalName: 'Pizza Place LLC', contactPhone: '+201012345678', latitude: 30.04, longitude: 31.23 };
+    const complete: Restaurant = { ...draft, legalName: 'Pizza Place LLC', contactPhone: '+905321234567', latitude: 30.04, longitude: 31.23 };
     const SUBMITTED_AT = new Date('2026-11-08T09:00:00Z');
 
     it('refuses a second restaurant for the same owner with 409', async () => {
@@ -328,7 +328,7 @@ describe('RestaurantsService', () => {
         approvalStatus: 'REJECTED',
         approvalNote: 'Logo missing',
         legalName: 'Pizza Place LLC',
-        contactPhone: '+201012345678',
+        contactPhone: '+905321234567',
         lastReview: { decision: 'REJECTED', note: 'Logo missing', reviewedAt: SUBMITTED_AT },
       });
       expect(mine.lastReview).not.toHaveProperty('reviewerUserId');
@@ -410,10 +410,10 @@ describe('RestaurantsService', () => {
       await service.update('r1', 'owner-1', { address: 'New street' });
       expect(repo.updateIfApprovalIn).toHaveBeenLastCalledWith('r1', { address: 'New street' }, ['DRAFT', 'APPROVED', 'REJECTED']);
 
-      await service.update('r1', 'owner-1', { contactPhone: '+201112345678', cuisineTags: ['Pizza'] });
+      await service.update('r1', 'owner-1', { contactPhone: '+905421234567', cuisineTags: ['Pizza'] });
       expect(repo.updateIfApprovalIn).toHaveBeenLastCalledWith(
         'r1',
-        { contactPhone: '+201112345678', cuisineTags: ['Pizza'] },
+        { contactPhone: '+905421234567', cuisineTags: ['Pizza'] },
         ['DRAFT', 'SUBMITTED', 'APPROVED', 'REJECTED'],
       );
     });
@@ -479,8 +479,8 @@ describe('RestaurantsService', () => {
     });
   });
   it('gives delivery-service the contact phone, even before approval (#211)', async () => {
-    repo.findById.mockResolvedValue({ ...baseRestaurant, contactPhone: '+201012345678' });
-    await expect(service.getContact('r1')).resolves.toEqual({ id: 'r1', contactPhone: '+201012345678' });
+    repo.findById.mockResolvedValue({ ...baseRestaurant, contactPhone: '+905321234567' });
+    await expect(service.getContact('r1')).resolves.toEqual({ id: 'r1', contactPhone: '+905321234567' });
     repo.findById.mockResolvedValue(null);
     await expect(service.getContact('r1')).rejects.toThrow(NotFoundError);
   });

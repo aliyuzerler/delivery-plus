@@ -1,10 +1,10 @@
-import { EgyptianMobile } from '@food-delivery/shared';
+import { TurkishMobile } from '@food-delivery/shared';
 import { ApiProperty } from '@nestjs/swagger';
 import { IsString, Matches, MinLength } from 'class-validator';
 
 export class ResetPasswordDto {
-  @ApiProperty({ description: 'Egyptian mobile of the account, any common form.', example: '01012345678' })
-  @EgyptianMobile()
+  @ApiProperty({ description: 'Egyptian mobile of the account, any common form.', example: '05321234567' })
+  @TurkishMobile()
   phone!: string;
 
   @ApiProperty({ description: 'The 6-digit code from the text message.', example: '123456' })

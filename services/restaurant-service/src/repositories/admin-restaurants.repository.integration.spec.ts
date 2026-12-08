@@ -35,7 +35,7 @@ describeDb('RestaurantsRepository.findForAdmin (PostgreSQL integration, #214)', 
          VALUES ($1, $2, 'Cairo', $3, $4, $5, $6, $7, $8, $9)`,
         [randomUUID(), name, status, approval, lat, lng, extra.submitted ?? null, extra.phone ?? null, extra.created],
       );
-    await add('Koshary Abou Tarek', 'APPROVED', 'OPEN', 30.0505, 31.2413, { phone: '+201011111111', created: '2026-11-01T00:00:00Z' });
+    await add('Koshary Abou Tarek', 'APPROVED', 'OPEN', 30.0505, 31.2413, { phone: '+905321111111', created: '2026-11-01T00:00:00Z' });
     await add('Zooba', 'APPROVED', 'BUSY', 30.0626, 31.2197, { created: '2026-11-02T00:00:00Z' });
     await add('100% Grill', 'SUBMITTED', 'CLOSED', 31.2001, 29.9187, { submitted: '2026-11-20T00:00:00Z', created: '2026-11-03T00:00:00Z' });
     await add('Late Koshary', 'SUBMITTED', 'CLOSED', null, null, { submitted: '2026-11-10T00:00:00Z', created: '2026-11-04T00:00:00Z' });
@@ -77,8 +77,8 @@ describeDb('RestaurantsRepository.findForAdmin (PostgreSQL integration, #214)', 
   });
 
   it('finds by the exact contact phone only', async () => {
-    expect(names(await repo.findByContactPhone('+201011111111'))).toEqual(['Koshary Abou Tarek']);
-    expect(await repo.findByContactPhone('+2010111')).toEqual([]);
+    expect(names(await repo.findByContactPhone('+905321111111'))).toEqual(['Koshary Abou Tarek']);
+    expect(await repo.findByContactPhone('+905321')).toEqual([]);
   });
 
   it('suspends and reactivates in a transaction with one audit event each, idempotently, and hides a suspended one from customers (#215)', async () => {

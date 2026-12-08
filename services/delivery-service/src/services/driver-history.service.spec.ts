@@ -32,7 +32,7 @@ const order = (id: string, restaurantId = 'restaurant-1'): OrderDto =>
     totalAmount: '19.98',
     items: [{ name: 'QA Burger', quantity: 2 }],
     deliveryAddress: '1 Test Street, Apt 1',
-    deliveryNotes: 'Call me on +201000000000',
+    deliveryNotes: 'Call me on +905320000000',
     deliveryLatitude: 30.04,
     deliveryLongitude: 31.23,
   }) as unknown as OrderDto;
@@ -127,7 +127,7 @@ describe('DriverHistoryService', () => {
     const json = JSON.stringify(items);
 
     expect(json).not.toContain('customer-1');
-    expect(json).not.toContain('+201000000000');
+    expect(json).not.toContain('+905320000000');
     expect(json).not.toContain('30.04');
     expect(Object.keys(items[0].order!).sort()).toEqual(['dropOffAddress', 'items', 'totalAmount']);
   });

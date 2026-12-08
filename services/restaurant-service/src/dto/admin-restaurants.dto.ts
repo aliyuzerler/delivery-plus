@@ -1,7 +1,7 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import { IsEnum, IsIn, IsInt, IsLatitude, IsLongitude, IsNumber, IsOptional, IsString, Max, MaxLength, Min, MinLength, ValidateIf } from 'class-validator';
-import { EgyptianMobile, RestaurantStatus } from '@food-delivery/shared';
+import { TurkishMobile, RestaurantStatus } from '@food-delivery/shared';
 import { RESTAURANT_APPROVAL_STATUSES } from '../entities/restaurant.entity';
 
 class AdminPageQuery {
@@ -68,7 +68,7 @@ export class AdminRestaurantQueueQueryDto extends AdminPageQuery {}
 
 /** `POST /admin/restaurants/search` (#214, #217 decision): the contact phone, exact, in the body. */
 export class AdminSearchRestaurantsDto {
-  @ApiPropertyOptional({ example: '01012345678' })
-  @EgyptianMobile()
+  @ApiPropertyOptional({ example: '05321234567' })
+  @TurkishMobile()
   phone!: string;
 }

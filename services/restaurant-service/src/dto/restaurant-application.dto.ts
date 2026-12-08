@@ -12,7 +12,7 @@ import {
   MinLength,
   ValidateIf,
 } from 'class-validator';
-import { EGYPTIAN_MOBILE_MESSAGE, EgyptianMobile } from '@food-delivery/shared';
+import { TURKISH_MOBILE_MESSAGE, TurkishMobile } from '@food-delivery/shared';
 
 /** Trims a string; a blank one becomes null (clears an optional field). */
 const trimOrNull = ({ value }: { value: unknown }) => {
@@ -52,10 +52,10 @@ export class RestaurantApplicationFieldsDto {
 
   @ApiPropertyOptional({
     description: 'Egyptian mobile the restaurant answers, stored as E.164 (+201XXXXXXXXX). Required to submit. Never public.',
-    example: '01012345678',
+    example: '05321234567',
   })
   @IsOptional()
-  @EgyptianMobile({ message: EGYPTIAN_MOBILE_MESSAGE })
+  @TurkishMobile({ message: TURKISH_MOBILE_MESSAGE })
   contactPhone?: string | null;
 
   @ApiPropertyOptional({ type: [String], maxItems: 5, description: 'Up to 5 cuisine labels shown to customers.', example: ['Burgers', 'Fries'] })

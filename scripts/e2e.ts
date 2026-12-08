@@ -479,11 +479,11 @@ async function assertStaffInvitation() {
   const token = new URL(mail.text?.match(/https?:\/\/\S+/)?.[0] ?? 'http://x').searchParams.get('token') ?? '';
 
   const tooShort = await outcomeOf(
-    axios.post(`${API_URL}/api/auth/staff/accept-invitation`, { token, password: 'short-pass', fullName: 'E2E Staff', phone: '01012345678' }),
+    axios.post(`${API_URL}/api/auth/staff/accept-invitation`, { token, password: 'short-pass', fullName: 'E2E Staff', phone: '05321234567' }),
   );
   const password = 'E2E-staff-passw0rd!';
-  await axios.post(`${API_URL}/api/auth/staff/accept-invitation`, { token, password, fullName: 'E2E Staff', phone: '01012345678' });
-  const reused = await outcomeOf(axios.post(`${API_URL}/api/auth/staff/accept-invitation`, { token, password, fullName: 'E2E Staff', phone: '01012345678' }));
+  await axios.post(`${API_URL}/api/auth/staff/accept-invitation`, { token, password, fullName: 'E2E Staff', phone: '05321234567' });
+  const reused = await outcomeOf(axios.post(`${API_URL}/api/auth/staff/accept-invitation`, { token, password, fullName: 'E2E Staff', phone: '05321234567' }));
   const login = (await axios.post(`${API_URL}/api/auth/login`, { email, password, appId: 'admin' })).data;
   const claims = claimsOf(login.accessToken);
   const forbidden = await outcomeOf(axios.get(`${API_URL}/api/admin/audit`, bearer(login.accessToken)));
@@ -911,10 +911,10 @@ async function runE2E() {
     // Egyptian mobiles (#152): any common form is stored as E.164; anything else is a 400.
     const phoneUpdate = await axios.patch(`${API_URL}/api/users/me`, { phone: '0020-109-278-4342' }, customerAuth);
     const landline = await statusOf(axios.patch(`${API_URL}/api/users/me`, { phone: '0223456789' }, customerAuth));
-    if (phoneUpdate.data.phone !== '+201092784342' || landline !== 400) {
-      throw new Error(`Phone normalization: expected +201092784342 and 400 for a landline, got ${phoneUpdate.data.phone} / ${landline}`);
+    if (phoneUpdate.data.phone !== '+905329278434' || landline !== 400) {
+      throw new Error(`Phone normalization: expected +905329278434 and 400 for a landline, got ${phoneUpdate.data.phone} / ${landline}`);
     }
-    console.log('Phone: 0020-109-278-4342 stored as +201092784342; landline 400');
+    console.log('Phone: 0020-109-278-4342 stored as +905329278434; landline 400');
 
     // Phone verification (#153): a code is texted (kept in Redis by the test sender), resending waits for
     // the cooldown, a wrong code is refused, the right one verifies, and changing the phone un-verifies it.
@@ -928,10 +928,10 @@ async function runE2E() {
     );
     const verified = otpCode ? (await axios.post(`${API_URL}/api/users/me/phone/verify`, { code: otpCode }, customerAuth)).data : null;
     const reverify = await statusOf(axios.post(`${API_URL}/api/users/me/phone/verification`, {}, customerAuth));
-    const changed = (await axios.patch(`${API_URL}/api/users/me`, { phone: '01112345678' }, customerAuth)).data;
+    const changed = (await axios.patch(`${API_URL}/api/users/me`, { phone: '05421234567' }, customerAuth)).data;
     if (
       otpStart.status !== 202 ||
-      otpStart.data.phone !== '+201092784342' ||
+      otpStart.data.phone !== '+905329278434' ||
       !otpCode ||
       resendTooSoon !== 429 ||
       wrongCode !== 400 ||
@@ -1137,7 +1137,7 @@ async function runE2E() {
       driverPhone: (await axios.get(byOrderUrl, customerAuth)).data.driverPhone,
       ownerSees: (await axios.get(byOrderUrl, ownerAuth)).data.driverPhone,
     };
-    const expectedContacts = { customerPhone, restaurantPhone: '+201000000000', driverPhone, ownerSees: null };
+    const expectedContacts = { customerPhone, restaurantPhone: '+905320000000', driverPhone, ownerSees: null };
     if (JSON.stringify(activeContacts) !== JSON.stringify(expectedContacts)) {
       throw new Error(`Delivery contacts while active: got ${JSON.stringify(activeContacts)}, expected ${JSON.stringify(expectedContacts)}`);
     }

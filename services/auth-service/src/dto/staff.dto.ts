@@ -1,7 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { ArrayMaxSize, ArrayMinSize, IsArray, IsEmail, IsIn, IsString, MaxLength, MinLength } from 'class-validator';
-import { EgyptianMobile, STAFF_PERMISSIONS, StaffPermission } from '@food-delivery/shared';
+import { TurkishMobile, STAFF_PERMISSIONS, StaffPermission } from '@food-delivery/shared';
 import { STAFF_MIN_PASSWORD_LENGTH } from '../services/staff.service';
 
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
@@ -71,7 +71,7 @@ export class AcceptStaffInvitationDto {
   @MaxLength(100)
   fullName!: string;
 
-  @ApiPropertyOptional({ example: '01012345678' })
-  @EgyptianMobile()
+  @ApiPropertyOptional({ example: '05321234567' })
+  @TurkishMobile()
   phone!: string;
 }

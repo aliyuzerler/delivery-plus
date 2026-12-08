@@ -1,4 +1,4 @@
-import { EgyptianMobile } from '@food-delivery/shared';
+import { TurkishMobile } from '@food-delivery/shared';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { IsOptional, IsString } from 'class-validator';
 
@@ -13,10 +13,10 @@ export class UpdateProfileDto {
 
   @ApiPropertyOptional({
     description: 'Updated Egyptian mobile number (010/011/012/015), any common form; stored as E.164 +201XXXXXXXXX (#152).',
-    example: '+201112345678',
+    example: '+905421234567',
   })
   @IsOptional()
-  @EgyptianMobile()
+  @TurkishMobile()
   phone?: string;
 
   @ApiPropertyOptional({

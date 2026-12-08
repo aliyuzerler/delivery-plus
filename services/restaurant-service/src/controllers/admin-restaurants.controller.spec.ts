@@ -29,9 +29,9 @@ describe('admin restaurants DTOs (#214)', () => {
   });
 
   it('normalizes the searched phone to E.164', async () => {
-    const dto = plainToInstance(AdminSearchRestaurantsDto, { phone: '01011111111' });
+    const dto = plainToInstance(AdminSearchRestaurantsDto, { phone: '05321111111' });
     expect(await validate(dto)).toHaveLength(0);
-    expect(dto.phone).toBe('+201011111111');
+    expect(dto.phone).toBe('+905321111111');
   });
 });
 

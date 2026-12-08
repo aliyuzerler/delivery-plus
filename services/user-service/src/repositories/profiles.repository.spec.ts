@@ -18,7 +18,7 @@ describe('ProfilesRepository.findByVerifiedPhone (#35)', () => {
   it('returns the profile when exactly one verified profile has the phone', async () => {
     const { repository, qb } = repoWith([{ id: 'u-1' }]);
 
-    await expect(repository.findByVerifiedPhone('+201012345678')).resolves.toEqual({ id: 'u-1' });
+    await expect(repository.findByVerifiedPhone('+905321234567')).resolves.toEqual({ id: 'u-1' });
 
     expect(qb.take).toHaveBeenCalledWith(2);
   });
@@ -26,16 +26,16 @@ describe('ProfilesRepository.findByVerifiedPhone (#35)', () => {
   it('returns null when none does', async () => {
     const { repository } = repoWith([]);
 
-    await expect(repository.findByVerifiedPhone('+201012345678')).resolves.toBeNull();
+    await expect(repository.findByVerifiedPhone('+905321234567')).resolves.toBeNull();
   });
 
   it('returns null and warns, without the phone, when two profiles claim it', async () => {
     const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
     const { repository } = repoWith([{ id: 'u-1' }, { id: 'u-2' }]);
 
-    await expect(repository.findByVerifiedPhone('+201012345678')).resolves.toBeNull();
+    await expect(repository.findByVerifiedPhone('+905321234567')).resolves.toBeNull();
 
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('u-1,u-2'));
-    expect(warn).not.toHaveBeenCalledWith(expect.stringContaining('+201012345678'));
+    expect(warn).not.toHaveBeenCalledWith(expect.stringContaining('+905321234567'));
   });
 });

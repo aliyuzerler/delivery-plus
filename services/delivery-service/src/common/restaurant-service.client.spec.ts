@@ -37,10 +37,10 @@ describe('DeliveryService.RestaurantServiceClient', () => {
   });
 
   it('reads the contact phone with a SYSTEM token (#211)', async () => {
-    const fetchMock = jest.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ id: restaurantId, contactPhone: '+201012345678' }) });
+    const fetchMock = jest.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ id: restaurantId, contactPhone: '+905321234567' }) });
     global.fetch = fetchMock as unknown as typeof fetch;
 
-    await expect(client.getContact(restaurantId)).resolves.toEqual({ id: restaurantId, contactPhone: '+201012345678' });
+    await expect(client.getContact(restaurantId)).resolves.toEqual({ id: restaurantId, contactPhone: '+905321234567' });
     expect(fetchMock).toHaveBeenCalledWith(`http://restaurant-service:3003/restaurants/${restaurantId}/contact`, {
       headers: { Authorization: 'Bearer system-token' },
     });

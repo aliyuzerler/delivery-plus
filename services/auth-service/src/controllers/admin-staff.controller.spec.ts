@@ -31,7 +31,7 @@ describe('staff DTOs (#216)', () => {
   });
 
   it('asks staff for a password of at least 12 characters', async () => {
-    const base = { token: 'a'.repeat(43), fullName: 'Mona Ali', phone: '01012345678' };
+    const base = { token: 'a'.repeat(43), fullName: 'Mona Ali', phone: '05321234567' };
     expect((await validate(plainToInstance(AcceptStaffInvitationDto, { ...base, password: 'elevenchars' }))).map((e) => e.property)).toEqual(['password']);
     expect(await validate(plainToInstance(AcceptStaffInvitationDto, { ...base, password: 'twelve-chars' }))).toHaveLength(0);
   });

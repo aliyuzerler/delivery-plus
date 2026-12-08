@@ -4,12 +4,12 @@
  */
 const DOT = '•';
 
-/** `+201012345678` → `+20 10•• ••• 678`: the country code, the operator prefix and the last three digits. */
+/** `+905321234567` → `+90 53•• ••• 567`: the country code, the operator group and the last three digits. */
 export function maskPhone(phone: string | null | undefined): string | null {
   if (!phone) return null;
   const digits = phone.replace(/\D/g, '');
-  if (phone.startsWith('+20') && digits.length === 12) {
-    return `+20 ${digits.slice(2, 4)}${DOT.repeat(2)} ${DOT.repeat(3)} ${digits.slice(-3)}`;
+  if (phone.startsWith('+90') && digits.length === 12) {
+    return `+90 ${digits.slice(2, 4)}${DOT.repeat(2)} ${DOT.repeat(3)} ${digits.slice(-3)}`;
   }
   return digits.length > 3 ? `${DOT.repeat(Math.max(digits.length - 3, 3))}${digits.slice(-3)}` : DOT.repeat(3);
 }

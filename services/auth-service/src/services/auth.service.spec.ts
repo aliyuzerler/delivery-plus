@@ -1067,7 +1067,7 @@ describe('AuthService', () => {
       sessions.revokeAll.mockRejectedValue(new Error('revoke down'));
 
       await expect(
-        service.resetPassword({ phone: '+201012345678', code: '123456', newPassword: 'brand-new-password' } as never, 'c-1'),
+        service.resetPassword({ phone: '+905321234567', code: '123456', newPassword: 'brand-new-password' } as never, 'c-1'),
       ).rejects.toThrow('revoke down');
 
       expect(credentials.transaction).toHaveBeenCalledTimes(1);
@@ -1075,7 +1075,7 @@ describe('AuthService', () => {
   });
 
     describe('forgotPassword / resetPassword (#35)', () => {
-    const phone = '+201012345678';
+    const phone = '+905321234567';
     const context = { correlationId: 'c-1', clientIp: '1.2.3.4' };
     const resetDto = { phone, code: '123456', newPassword: 'new-password-2' };
     const stored = (overrides = {}) => ({ id: 'u1', status: 'ACTIVE', passwordHash: 'old', ...overrides }) as any;
@@ -1092,7 +1092,7 @@ describe('AuthService', () => {
       expect(rateLimiter.incrementAndCheck).toHaveBeenCalledTimes(2);
       expect(userServiceClient.sendPasswordResetCode).toHaveBeenCalledWith(phone, 'c-1');
       const keys = rateLimiter.incrementAndCheck.mock.calls.map((call) => call[0]).join(' ');
-      expect(keys).not.toContain('1012345678');
+      expect(keys).not.toContain('5321234567');
     });
 
     it('forgot: a limit answers 429 and sends nothing', async () => {

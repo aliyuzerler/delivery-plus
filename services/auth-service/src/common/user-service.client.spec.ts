@@ -49,7 +49,7 @@ describe('UserServiceClient password reset calls (#35)', () => {
     internalAuthService: 'auth-service',
     internalAuthSecret: 'test-secret',
   } as any;
-  const phone = '+201012345678';
+  const phone = '+905321234567';
 
   function clientWith(response: { ok: boolean; status: number; json?: () => Promise<unknown> }) {
     const fetchMock = jest.fn().mockResolvedValue(response);

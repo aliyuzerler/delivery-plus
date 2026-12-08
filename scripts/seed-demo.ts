@@ -298,7 +298,7 @@ const DRIVER = {
 const CUSTOMER = {
   email: 'demo.customer@example.com',
   fullName: 'Sara Demo',
-  phone: '+20 101 234 5678',
+  phone: '+90 532 123 4567',
   address: '742 Evergreen Terrace, Apt 3B',
 };
 

@@ -1,4 +1,4 @@
-import { EgyptianMobile, UserRole } from '@food-delivery/shared';
+import { TurkishMobile, UserRole } from '@food-delivery/shared';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsEmail, IsIn, IsOptional, IsString, MinLength } from 'class-validator';
 import { SessionAppField } from './session.dto';
@@ -41,10 +41,10 @@ export class RegisterDto extends SessionAppField {
 
   @ApiPropertyOptional({
     description: 'Optional Egyptian mobile number (010/011/012/015), any common form; stored as E.164 +201XXXXXXXXX (#152).',
-    example: '+201012345678',
+    example: '+905321234567',
   })
   @IsOptional()
-  @EgyptianMobile()
+  @TurkishMobile()
   phone?: string;
 
   @ApiPropertyOptional({

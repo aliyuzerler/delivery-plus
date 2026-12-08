@@ -1,7 +1,7 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import { IsEmail, IsIn, IsInt, IsISO8601, IsOptional, IsString, Max, MaxLength, Min, MinLength } from 'class-validator';
-import { EgyptianMobile, REVEALABLE_FIELDS, RevealableField } from '@food-delivery/shared';
+import { TurkishMobile, REVEALABLE_FIELDS, RevealableField } from '@food-delivery/shared';
 
 const toBoolean = ({ value }: { value: unknown }) => (value === 'true' || value === true ? true : value === 'false' || value === false ? false : value);
 
@@ -70,9 +70,9 @@ export class AdminListUsersQueryDto {
  * a URL or an access log. The phone is normalized to E.164 and the email lowercased first.
  */
 export class AdminSearchUsersDto {
-  @ApiPropertyOptional({ example: '01012345678' })
+  @ApiPropertyOptional({ example: '05321234567' })
   @IsOptional()
-  @EgyptianMobile()
+  @TurkishMobile()
   phone?: string;
 
   @ApiPropertyOptional({ example: 'customer@example.com' })

@@ -6,7 +6,7 @@ const profile = (id: string, extra: Record<string, unknown> = {}) => ({
   id,
   fullName: `Person ${id}`,
   email: `${id}@example.com`,
-  phone: '+201000000000',
+  phone: '+905320000000',
   phoneVerifiedAt: new Date('2026-11-01T00:00:00Z'),
   address: 'Zamalek',
   avatarUrl: null,
@@ -105,10 +105,10 @@ describe('AdminUsersService (#214)', () => {
     profiles.findForAdminSearch.mockResolvedValue([profile('a')]);
     accounts.queryAccounts.mockResolvedValue({ items: [account('a')], total: 1 });
 
-    await expect(service.search({ phone: '+201012345678' })).resolves.toEqual({ items: [expect.objectContaining({ id: 'a' })] });
-    expect(profiles.findForAdminSearch).toHaveBeenCalledWith({ phone: '+201012345678' });
+    await expect(service.search({ phone: '+905321234567' })).resolves.toEqual({ items: [expect.objectContaining({ id: 'a' })] });
+    expect(profiles.findForAdminSearch).toHaveBeenCalledWith({ phone: '+905321234567' });
     await expect(service.search({})).rejects.toThrow('exactly one');
-    await expect(service.search({ phone: '+201012345678', email: 'a@example.com' })).rejects.toThrow('exactly one');
+    await expect(service.search({ phone: '+905321234567', email: 'a@example.com' })).rejects.toThrow('exactly one');
   });
 
   it('shows one person with the address and a pointer to the audit trail, and 404s an unknown id', async () => {
@@ -181,17 +181,17 @@ describe('AdminUsersService (#214)', () => {
 
   it('masks phone and email and withholds the address on every staff view (#317)', async () => {
     const { service, profiles, accounts } = setup();
-    profiles.findById.mockResolvedValue(profile('a', { phone: '+201012345123' }));
+    profiles.findById.mockResolvedValue(profile('a', { phone: '+905321234512' }));
     accounts.queryAccounts.mockResolvedValue({ items: [account('a', { email: 'mona.ali@example.com' })], total: 1 });
     const view = await service.detail('a');
-    expect(view).toMatchObject({ phone: '+20 10•• ••• 123', email: 'm•••@example.com', hasAddress: true });
+    expect(view).toMatchObject({ phone: '+90 53•• ••• 512', email: 'm•••@example.com', hasAddress: true });
     expect(JSON.stringify(view)).not.toMatch(/Zamalek|012345|mona\.ali/);
   });
 
   it('reveals one value and records who saw which field, never the value (#317)', async () => {
     const { service, profiles, manager } = setup();
-    profiles.findById.mockResolvedValue(profile('a', { phone: '+201012345123' }));
-    await expect(service.reveal({ id: 'staff-1' }, 'a', 'phone', 'Calling about an order')).resolves.toEqual({ field: 'phone', value: '+201012345123' });
+    profiles.findById.mockResolvedValue(profile('a', { phone: '+905321234512' }));
+    await expect(service.reveal({ id: 'staff-1' }, 'a', 'phone', 'Calling about an order')).resolves.toEqual({ field: 'phone', value: '+905321234512' });
     const [, params] = manager.query.mock.calls[0];
     const event = JSON.parse(params[2]);
     expect(event.payload).toMatchObject({ action: 'pii.reveal', permission: 'support.read', targetType: 'USER', targetId: 'a', after: { field: 'phone' } });

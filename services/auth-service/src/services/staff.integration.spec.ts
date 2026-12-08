@@ -71,10 +71,10 @@ describeDb('StaffService (PostgreSQL integration, #216)', () => {
     const [{ tokenHash }] = await ds.query(`SELECT "tokenHash" FROM "staff_invitations" WHERE "id" = $1`, [invitation.id]);
     expect(tokenHash).not.toContain(token); // only the hash is stored
 
-    const accepted = await service.accept(token, 'a-long-staff-password', 'Mona Ali', '+201012345678', 'corr');
+    const accepted = await service.accept(token, 'a-long-staff-password', 'Mona Ali', '+905321234567', 'corr');
     expect(accepted).toMatchObject({ email: 'agent@example.test', permissions: ['ops.read', 'support.read'] });
     expect(await permissions.listFor(accepted.userId)).toEqual(['ops.read', 'support.read']);
-    expect(userService.createProfile).toHaveBeenCalledWith({ userId: accepted.userId, email: 'agent@example.test', fullName: 'Mona Ali', phone: '+201012345678' }, 'corr');
+    expect(userService.createProfile).toHaveBeenCalledWith({ userId: accepted.userId, email: 'agent@example.test', fullName: 'Mona Ali', phone: '+905321234567' }, 'corr');
     await expect(service.accept(token, 'a-long-staff-password', 'Mona Ali', undefined, 'corr')).rejects.toThrow('not valid any more');
     expect(await actions(invitation.id)).toEqual(['staff.invite']);
     expect(await actions(accepted.userId)).toEqual(['staff.accept']);

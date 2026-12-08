@@ -106,7 +106,7 @@ describe('RestaurantsController HTTP boundaries', () => {
     restaurantsService.submit.mockReset().mockResolvedValue({ id: restaurantId, approvalStatus: 'SUBMITTED' });
     restaurantsService.getApplicationForStaff.mockReset().mockResolvedValue({ id: restaurantId, reviews: [] });
     restaurantsService.review.mockReset().mockResolvedValue({ id: restaurantId, approvalStatus: 'APPROVED', reviews: [] });
-    restaurantsService.getContact.mockReset().mockResolvedValue({ id: restaurantId, contactPhone: '+201012345678' });
+    restaurantsService.getContact.mockReset().mockResolvedValue({ id: restaurantId, contactPhone: '+905321234567' });
   });
 
   afterAll(async () => {
@@ -449,11 +449,11 @@ describe('RestaurantsController HTTP boundaries', () => {
       expect(restaurantsService.review).not.toHaveBeenCalled();
     });
 
-    it('normalizes the contact phone and refuses a number that is not an Egyptian mobile', async () => {
+    it('normalizes the contact phone and refuses a number that is not a Turkish mobile', async () => {
       const owner = ownerToken(ownerA, UserRole.RESTAURANT_OWNER);
-      expect((await call('PATCH', `/restaurants/${restaurantId}`, owner, { contactPhone: '0101 234 5678', legalName: ' Kitchen LLC ' })).status).toBe(200);
-      expect(restaurantsService.update).toHaveBeenCalledWith(restaurantId, ownerA, expect.objectContaining({ contactPhone: '+201012345678', legalName: 'Kitchen LLC' }));
-      expect((await call('PATCH', `/restaurants/${restaurantId}`, owner, { contactPhone: '0223456789' })).status).toBe(400);
+      expect((await call('PATCH', `/restaurants/${restaurantId}`, owner, { contactPhone: '0532 123 4567', legalName: ' Kitchen LLC ' })).status).toBe(200);
+      expect(restaurantsService.update).toHaveBeenCalledWith(restaurantId, ownerA, expect.objectContaining({ contactPhone: '+905321234567', legalName: 'Kitchen LLC' }));
+      expect((await call('PATCH', `/restaurants/${restaurantId}`, owner, { contactPhone: '0212 123 4567' })).status).toBe(400);
       expect((await call('PATCH', `/restaurants/${restaurantId}`, owner, { cuisineTags: ['a', 'b', 'c', 'd', 'e', 'f'].map((tag) => tag.repeat(3)) })).status).toBe(400);
     });
   });
@@ -465,7 +465,7 @@ describe('RestaurantsController HTTP boundaries', () => {
     it('answers a service with a SYSTEM token', async () => {
       const response = await contact(systemToken());
       expect(response.status).toBe(200);
-      expect(await response.json()).toEqual({ id: restaurantId, contactPhone: '+201012345678' });
+      expect(await response.json()).toEqual({ id: restaurantId, contactPhone: '+905321234567' });
     });
 
     it.each([

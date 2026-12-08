@@ -14,12 +14,12 @@ describe('UsersController password reset routes (#35)', () => {
 
   it('send answers the same body whatever the service does', async () => {
     phoneVerification.startPasswordReset.mockResolvedValue(undefined);
-    await expect(controller.sendPasswordResetCode({ phone: '+201012345678' })).resolves.toEqual({ accepted: true });
+    await expect(controller.sendPasswordResetCode({ phone: '+905321234567' })).resolves.toEqual({ accepted: true });
   });
 
   it('verify returns only the user id', async () => {
     phoneVerification.verifyPasswordReset.mockResolvedValue({ userId: 'u-1' });
-    await expect(controller.verifyPasswordResetCode({ phone: '+201012345678', code: '123456' })).resolves.toEqual({ userId: 'u-1' });
-    expect(phoneVerification.verifyPasswordReset).toHaveBeenCalledWith('+201012345678', '123456');
+    await expect(controller.verifyPasswordResetCode({ phone: '+905321234567', code: '123456' })).resolves.toEqual({ userId: 'u-1' });
+    expect(phoneVerification.verifyPasswordReset).toHaveBeenCalledWith('+905321234567', '123456');
   });
 });
