@@ -297,8 +297,8 @@ async function assertPasswordReset() {
   const email = `e2e.pwreset.${Date.now()}@example.com`;
   const oldPassword = 'password123';
   const newPassword = 'newpassword456';
-  const typedPhone = `0100${stamp}`; // what a user types
-  const unknownPhone = `0155${stamp}`; // never registered
+  const typedPhone = `0532${stamp}`; // what a user types (Turkish mobile)
+  const unknownPhone = `0542${stamp}`; // never registered
   const bearer = (token: string) => ({ headers: { Authorization: `Bearer ${token}` } });
   const call = (path: string, body: unknown) => axios.post(`${API_URL}/api/auth/password/${path}`, body, { validateStatus: () => true });
   const refresh = (refreshToken: string) => statusOf(axios.post(`${API_URL}/api/auth/refresh`, { refreshToken }));
@@ -685,7 +685,7 @@ async function assertRestaurantApplication(customerAuth: { headers: { Authorizat
   ).data;
   await axios.patch(
     `${API_URL}/api/restaurants/${id}`,
-    { legalName: 'E2E Seafood LLC', contactPhone: '0101 234 5678', latitude: 31.2001, longitude: 29.9187, cuisineTags: ['Seafood'] },
+    { legalName: 'E2E Seafood LLC', contactPhone: '0532 123 4567', latitude: 31.2001, longitude: 29.9187, cuisineTags: ['Seafood'] },
     ownerAuth,
   );
 
@@ -791,7 +791,7 @@ async function assertRestaurantApplication(customerAuth: { headers: { Authorizat
     submitted: 'SUBMITTED',
     legalWhileSubmitted: '409 ApplicationNotEditable',
     ownerReview: 403,
-    rejected: 'REJECTED Add your tax card REJECTED',
+    rejected: 'REJECTED Add your tax identity number REJECTED',
     staleReview: '409 ApplicationNotInReview',
     approved: 'APPROVED APPROVED,REJECTED',
     opened: 'OPEN',
@@ -908,13 +908,13 @@ async function runE2E() {
     }
     console.log(`Order delivery address: ${orderRes.data.deliveryAddress}`);
 
-    // Egyptian mobiles (#152): any common form is stored as E.164; anything else is a 400.
-    const phoneUpdate = await axios.patch(`${API_URL}/api/users/me`, { phone: '0020-109-278-4342' }, customerAuth);
-    const landline = await statusOf(axios.patch(`${API_URL}/api/users/me`, { phone: '0223456789' }, customerAuth));
+    // Turkish mobiles (Faz 1): any common form is stored as E.164; anything else is a 400.
+    const phoneUpdate = await axios.patch(`${API_URL}/api/users/me`, { phone: '0090-532-927-8434' }, customerAuth);
+    const landline = await statusOf(axios.patch(`${API_URL}/api/users/me`, { phone: '0212 123 4567' }, customerAuth));
     if (phoneUpdate.data.phone !== '+905329278434' || landline !== 400) {
       throw new Error(`Phone normalization: expected +905329278434 and 400 for a landline, got ${phoneUpdate.data.phone} / ${landline}`);
     }
-    console.log('Phone: 0020-109-278-4342 stored as +905329278434; landline 400');
+    console.log('Phone: 0090-532-927-8434 stored as +905329278434; landline 400');
 
     // Phone verification (#153): a code is texted (kept in Redis by the test sender), resending waits for
     // the cooldown, a wrong code is refused, the right one verifies, and changing the phone un-verifies it.
@@ -1118,7 +1118,7 @@ async function runE2E() {
       throw new Error(`Driver card: expected the assigned driver's card, got ${JSON.stringify(card)}`);
     }
     const cardKeys = Object.keys(card).sort().join(',');
-    if (cardKeys !== 'avatarUrl,displayName,licensePlate,vehicleType' || /@|\+20|userId/.test(JSON.stringify(card))) {
+    if (cardKeys !== 'avatarUrl,displayName,licensePlate,vehicleType' || /@|\+90|userId/.test(JSON.stringify(card))) {
       throw new Error(`Driver card must expose only display fields, got ${JSON.stringify(card)}`);
     }
     const outsiderByOrder = await statusOf(axios.get(byOrderUrl, outsiderAuth));
@@ -1177,8 +1177,8 @@ async function runE2E() {
     // #211: once delivered, no number is returned again, history included.
     const endedDriverPhone = (await axios.get(byOrderUrl, customerAuth)).data.driverPhone;
     const driverHistory = JSON.stringify((await axios.get(`${API_URL}/api/deliveries/me/history`, driverAuth)).data);
-    if (endedDriverPhone !== null || /\+20\d{10}/.test(driverHistory)) {
-      throw new Error(`After delivery: driverPhone ${endedDriverPhone}, history ${/\+20\d{10}/.test(driverHistory) ? 'has' : 'has no'} a phone number`);
+    if (endedDriverPhone !== null || /\+90\d{10}/.test(driverHistory)) {
+      throw new Error(`After delivery: driverPhone ${endedDriverPhone}, history ${/\+90\d{10}/.test(driverHistory) ? 'has' : 'has no'} a phone number`);
     }
     console.log('Delivery contacts after delivery: no driver phone for the customer, no phone in the driver history');
     const endedTracking = (await axios.get(trackingUrl, customerAuth)).data;

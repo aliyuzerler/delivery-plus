@@ -34,36 +34,26 @@ DRIVERS=$(curl -s -m 10 -H "Authorization: Bearer $TOKEN" "$API/api/admin/driver
 echo "   toplam kurye: $DRIVERS"
 
 echo "== 3) Yeni restoran başvurusu (sahip olarak)"
-# Oturum aç ya da kaydet (betik yeniden çalıştırılabilir olsun; #208: sahip başına tek restoran)
+# Her çalıştırmada benzersiz sahip: onaylı restoranlar yeniden gönderilemez (#208),
+# bu yüzden duman testi kendi temiz sahibini ve taslağını açar.
 sleep 20
-OWNER=""
+OWNER_EMAIL="smoke.owner.$(date +%s)@delivery-plus.test"
 for i in 1 2 3; do
-  OWNER=$(curl -s -m 10 -X POST $API/api/auth/login -H "Content-Type: application/json" \
-    -d '{"email":"test.owner@delivery-plus.test","password":"Owner-Pass-123"}' | J "print(d['accessToken'])" 2>/dev/null) || true
+  OWNER=$(curl -s -m 10 -X POST $API/api/auth/register -H "Content-Type: application/json" \
+    -d "{\"email\":\"$OWNER_EMAIL\",\"password\":\"Owner-Pass-123\",\"fullName\":\"Duman Sahibi\",\"role\":\"RESTAURANT_OWNER\"}" | J "print(d.get('accessToken',''))" 2>/dev/null) || true
   [ -n "$OWNER" ] && break
   sleep 30
 done
-if [ -z "$OWNER" ]; then
-  OWNER=$(curl -s -m 10 -X POST $API/api/auth/register -H "Content-Type: application/json" \
-    -d '{"email":"test.owner@delivery-plus.test","password":"Owner-Pass-123","fullName":"Test Owner","role":"RESTAURANT_OWNER"}' | J "print(d['accessToken'])")
-fi
+[ -n "$OWNER" ] || { echo "HATA: sahip kaydı yapılamadı"; exit 1; }
 OWNER_TOKEN="$OWNER"
-# Mevcut taslak varsa onu kullan; yoksa yeni oluştur
-MINE=$(curl -s -m 10 $API/api/restaurants/me -H "Authorization: Bearer $OWNER_TOKEN" | J "print(d[0]['id'] if d else '')" 2>/dev/null || true)
-if [ -n "$MINE" ]; then
-  REST_ID="$MINE"
-  echo "   mevcut taslak kullanılıyor: $REST_ID"
-else
-  APP=$(curl -s -m 10 -X POST $API/api/restaurants -H "Authorization: Bearer $OWNER_TOKEN" -H "Content-Type: application/json" \
-    -d '{"name":"Test Kebap","description":"Duman testi restorani","address":"Test Cad. 1","latitude":41.01,"longitude":28.97}')
-  REST_ID=$(echo "$APP" | J "print(d['id'])")
-  echo "   başvuru (TASLAK): $REST_ID"
-fi
+APP=$(curl -s -m 10 -X POST $API/api/restaurants -H "Authorization: Bearer $OWNER_TOKEN" -H "Content-Type: application/json" \
+  -d '{"name":"Duman Kebap","description":"Duman testi restorani","address":"Test Cad. 1","latitude":41.01,"longitude":28.97}')
+REST_ID=$(echo "$APP" | J "print(d['id'])")
+echo "   başvuru (TASLAK): $REST_ID"
 
 # #208: başvurunun tamamlanması için yasal ad, telefon, en az bir kategori ve satıştaki ürün gerekli
-# Not: telefon Mısır biçiminde (EgyptianMobile doğrulaması — Faz 1'de +90'a göçecek)
 curl -s -m 10 -X PATCH $API/api/restaurants/$REST_ID -H "Authorization: Bearer $OWNER_TOKEN" -H "Content-Type: application/json" \
-  -d '{"legalName":"Test Kebap Ltd.","contactPhone":"01012345678"}' > /dev/null
+  -d '{"legalName":"Test Kebap Ltd.","contactPhone":"05321234567","vkn":"1234567890","tradeRegistryNumber":"98765"}' > /dev/null
 curl -s -m 10 -X POST $API/api/menus/categories -H "Authorization: Bearer $OWNER_TOKEN" -H "Content-Type: application/json" \
   -d "{\"restaurantId\":\"$REST_ID\",\"name\":\"Ana Yemekler\",\"displayOrder\":1}" > /tmp/smoke-category.json
 CATEGORY_ID=$(J "print(d['id'])" < /tmp/smoke-category.json)
