@@ -117,11 +117,12 @@ describe('verification email and code (#203)', () => {
     expect(ar.text).toContain('10 دقائق');
   });
 
-  it('picks the language from Accept-Language, Arabic by default', () => {
+  it('picks the language from Accept-Language, Turkish by default (Faz 1)', () => {
     expect(localeFrom('en-US,en;q=0.9')).toBe('en');
     expect(localeFrom('ar-EG')).toBe('ar');
-    expect(localeFrom(undefined)).toBe('ar');
-    expect(localeFrom('fr')).toBe('ar');
+    expect(localeFrom('tr-TR')).toBe('tr');
+    expect(localeFrom(undefined)).toBe('tr');
+    expect(localeFrom('fr')).toBe('tr');
   });
 
   it('makes 6-digit codes and matches them only for the same account and secret', () => {

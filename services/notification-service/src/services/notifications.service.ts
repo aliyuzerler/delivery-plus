@@ -5,13 +5,14 @@ import { ADMIN_NOTICES } from './admin-notices';
 import { Notification, NotificationParams, NotificationType } from '../entities/notification.entity';
 
 /**
- * Delivery stages that notify the customer: (event, notification type, message key, English title, message).
- * The key and params let the apps show the notification in the reader's language (#151).
+ * Delivery stages that notify the customer: (event, notification type, message key, Turkish title, message).
+ * The key and params let the apps show the notification in the reader's language (#151); the stored
+ * title/message is the Turkey-launch fallback.
  */
 const DELIVERY_NOTIFICATIONS: Array<[DeliveryEventType, NotificationType, string, string, (orderId: string) => string]> = [
-  [DeliveryEventType.DRIVER_ASSIGNED, NotificationType.DRIVER_ASSIGNED, 'delivery.driver_assigned', 'Driver Assigned', (id) => `A driver is on the way to pick up your order ${id}.`],
-  [DeliveryEventType.PICKED_UP, NotificationType.PICKED_UP, 'delivery.picked_up', 'Order Picked Up', (id) => `Your order ${id} has been picked up and is on its way.`],
-  [DeliveryEventType.COMPLETED, NotificationType.DELIVERED, 'delivery.delivered', 'Order Delivered', (id) => `Your order ${id} has been delivered. Enjoy!`],
+  [DeliveryEventType.DRIVER_ASSIGNED, NotificationType.DRIVER_ASSIGNED, 'delivery.driver_assigned', 'Kurye Atandı', (id) => `${id} numaralı siparişinizi almak için kurye yolda.`],
+  [DeliveryEventType.PICKED_UP, NotificationType.PICKED_UP, 'delivery.picked_up', 'Sipariş Alındı', (id) => `${id} numaralı siparişiniz alındı ve yolda.`],
+  [DeliveryEventType.COMPLETED, NotificationType.DELIVERED, 'delivery.delivered', 'Sipariş Teslim Edildi', (id) => `${id} numaralı siparişiniz teslim edildi. Afiyet olsun!`],
 ];
 
 @Injectable()
@@ -31,8 +32,8 @@ export class NotificationsService implements OnModuleInit {
         await this.createNotification(
           event.payload.customerId,
           NotificationType.ORDER_CONFIRMED,
-          'Order Confirmed',
-          `Your order ${event.payload.orderId} has been confirmed.`,
+          'Sipariş Onaylandı',
+          `${event.payload.orderId} numaralı siparişiniz onaylandı.`,
           { messageKey: 'order.confirmed', params: { orderId: event.payload.orderId } },
         );
       },
@@ -42,8 +43,8 @@ export class NotificationsService implements OnModuleInit {
       TOPICS.PAYMENT_EVENTS,
       PaymentEventType.COMPLETED,
       async (event) => {
-        await this.notifyCustomer(event.payload.customerId, event, NotificationType.PAYMENT_COMPLETED, 'Payment Received',
-          `We received your payment for order ${event.payload.orderId}.`, { messageKey: 'payment.completed', params: { orderId: event.payload.orderId } });
+        await this.notifyCustomer(event.payload.customerId, event, NotificationType.PAYMENT_COMPLETED, 'Ödeme Alındı',
+          `${event.payload.orderId} numaralı siparişinizin ödemesi alındı.`, { messageKey: 'payment.completed', params: { orderId: event.payload.orderId } });
       },
     );
 
@@ -66,8 +67,8 @@ export class NotificationsService implements OnModuleInit {
         event.payload.customerId,
         event,
         NotificationType.ORDER_CANCELLED,
-        'Order cancelled',
-        event.payload.cancellationReason ?? `Your order ${event.payload.orderId} was cancelled.`,
+        'Sipariş iptal edildi',
+        event.payload.cancellationReason ?? `${event.payload.orderId} numaralı siparişiniz iptal edildi.`,
         {
           messageKey: 'order.cancelled',
           params: {
@@ -81,16 +82,16 @@ export class NotificationsService implements OnModuleInit {
 
     // A declined payment: the order was not placed (#53 follow-up; the order screen already shows FAILED).
     await this.kafkaConsumer.subscribe<PaymentEvent['payload']>(TOPICS.PAYMENT_EVENTS, PaymentEventType.FAILED, async (event) => {
-      await this.notifyCustomer(event.payload.customerId, event, NotificationType.PAYMENT_FAILED, 'Payment declined',
-        `Your payment for order ${event.payload.orderId} was declined, so the order was not placed.`,
+      await this.notifyCustomer(event.payload.customerId, event, NotificationType.PAYMENT_FAILED, 'Ödeme reddedildi',
+        `${event.payload.orderId} numaralı siparişinizin ödemesi reddedildiği için sipariş oluşturulmadı.`,
         { messageKey: 'payment.failed', params: { orderId: event.payload.orderId } });
     });
 
     // #56: a cancelled order's payment was refunded in full (items + delivery fee).
     await this.kafkaConsumer.subscribe<PaymentEvent['payload']>(TOPICS.PAYMENT_EVENTS, PaymentEventType.REFUNDED, async (event) => {
       const amount = Number(event.payload.amount ?? 0).toFixed(2);
-      await this.notifyCustomer(event.payload.customerId, event, NotificationType.PAYMENT_REFUNDED, 'Refund issued',
-        `We refunded TRY ${amount} for your order ${event.payload.orderId}.`,
+      await this.notifyCustomer(event.payload.customerId, event, NotificationType.PAYMENT_REFUNDED, 'İade yapıldı',
+        `${event.payload.orderId} numaralı siparişiniz için ${amount} TRY iade edildi.`,
         { messageKey: 'payment.refunded', params: { orderId: event.payload.orderId, amount, currency: CURRENCY } });
     });
 

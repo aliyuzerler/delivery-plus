@@ -24,9 +24,15 @@ const COPY = {
     expiry: (hours: number) => `الرابط يُستخدم مرة واحدة وينتهي خلال ${hours} ساعة.`,
     ignore: 'إذا لم تكن تنتظر هذه الدعوة، يمكنك تجاهل هذه الرسالة.',
   },
+  tr: {
+    subject: "Delivery Plus personel konsoluna davetlisiniz",
+    intro: 'Delivery Plus personel konsoluna katılmanız için davet edildiniz. Şifrenizi belirlemek için bu bağlantıyı açın:',
+    expiry: (hours: number) => `Bağlantı tek kullanımlıktır ve ${hours} saat içinde geçerliliğini yitirir.`,
+    ignore: 'Bu daveti beklemiyorsanız e-postayı yok sayabilirsiniz.',
+  },
 } as const;
 
-/** #216: the invitation email, plain text and HTML, in Arabic (right to left) or English. */
+/** #216: the invitation email, plain text and HTML, in Arabic (right to left), English or Turkish. */
 export function buildStaffInvitationEmail(to: string, link: string, locale: EmailLocale, ttlHours: number): EmailMessage {
   const copy = COPY[locale];
   const dir = locale === 'ar' ? 'rtl' : 'ltr';

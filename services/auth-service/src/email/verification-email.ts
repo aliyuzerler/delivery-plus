@@ -1,11 +1,17 @@
 import { createHmac, randomInt, timingSafeEqual } from 'node:crypto';
 import { EmailMessage } from './email-sender';
 
-export type EmailLocale = 'ar' | 'en';
+export type EmailLocale = 'ar' | 'en' | 'tr';
 
-/** Arabic unless the client asks for English, matching the apps' default language. */
+/**
+ * Turkish unless the client asks for Arabic or English: the Turkey launch's default language.
+ * The `Accept-Language` header is only a hint; unknown languages fall back to Turkish.
+ */
 export function localeFrom(acceptLanguage: string | undefined): EmailLocale {
-  return acceptLanguage?.trim().toLowerCase().startsWith('en') ? 'en' : 'ar';
+  const language = acceptLanguage?.trim().toLowerCase() ?? '';
+  if (language.startsWith('ar')) return 'ar';
+  if (language.startsWith('en')) return 'en';
+  return 'tr';
 }
 
 /** A 6-digit code, uniformly random, leading zeros kept. */
@@ -41,9 +47,15 @@ const COPY = {
     expiry: (minutes: number) => `ينتهي الرمز خلال ${minutes} دقائق ويُستخدم مرة واحدة.`,
     ignore: 'إذا لم تنشئ حسابًا في Delivery Plus، يمكنك تجاهل هذه الرسالة.',
   },
+  tr: {
+    subject: 'Delivery Plus e-posta doğrulama kodunuz',
+    intro: 'Delivery Plus hesabınızda e-posta adresinizi doğrulamak için bu kodu kullanın:',
+    expiry: (minutes: number) => `Kod ${minutes} dakika içinde geçerliliğini yitirir ve yalnızca bir kez çalışır.`,
+    ignore: 'Delivery Plus hesabı açmadıysanız bu e-postayı yok sayabilirsiniz.',
+  },
 } as const;
 
-/** The verification email (#203): plain text and HTML, in Arabic (right to left) or English. */
+/** The verification email (#203): plain text and HTML, in Arabic (right to left), English or Turkish. */
 export function buildVerificationEmail(to: string, code: string, locale: EmailLocale, ttlMinutes: number): EmailMessage {
   const copy = COPY[locale];
   const dir = locale === 'ar' ? 'rtl' : 'ltr';

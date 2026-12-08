@@ -31,7 +31,7 @@ import { ResetPasswordDto } from '../dto/reset-password.dto';
 
 type ClientRequest = RequestWithContext & { headers?: Record<string, unknown>; ip?: string };
 
-/** #203: the verification email's language, from Accept-Language (Arabic by default, like the apps). */
+/** #203: the verification email's language, from Accept-Language (Turkish by default; Faz 1). */
 function localeOf(req: RequestWithContext): EmailLocale {
   const header = (req as unknown as { headers: Record<string, string | string[] | undefined> }).headers['accept-language'];
   return localeFrom(typeof header === 'string' ? header : undefined);

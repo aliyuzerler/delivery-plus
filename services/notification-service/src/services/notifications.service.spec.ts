@@ -67,8 +67,8 @@ describe('NotificationsService', () => {
         id: 'notification-1',
         userId: 'customer-1',
         type: NotificationType.ORDER_CONFIRMED,
-        title: 'Order Confirmed',
-        message: 'Your order order-42 has been confirmed.',
+        title: 'Sipariş Onaylandı',
+        message: 'order-42 numaralı siparişiniz onaylandı.',
         isRead: false,
         createdAt: new Date(),
       } as Notification;
@@ -95,8 +95,8 @@ describe('NotificationsService', () => {
       expect(repository.create).toHaveBeenCalledWith(
         'customer-1',
         NotificationType.ORDER_CONFIRMED,
-        'Order Confirmed',
-        'Your order order-42 has been confirmed.',
+        'Sipariş Onaylandı',
+        'order-42 numaralı siparişiniz onaylandı.',
         { messageKey: 'order.confirmed', params: { orderId: 'order-42' } },
       );
     });
@@ -136,7 +136,7 @@ describe('NotificationsService', () => {
       expect(repository.create).toHaveBeenCalledWith(
         'customer-1',
         NotificationType.ORDER_CANCELLED,
-        'Order cancelled',
+        'Sipariş iptal edildi',
         'The restaurant cancelled this order: Out of falafel',
         // #151: the apps render it in the reader's language from the key and params.
         { messageKey: 'order.cancelled', params: { orderId: 'order-42', cancelledBy: 'RESTAURANT', note: 'Out of falafel' } },
@@ -158,16 +158,16 @@ describe('NotificationsService', () => {
       expect(repository.create).toHaveBeenCalledWith(
         'customer-1',
         NotificationType.PAYMENT_COMPLETED,
-        'Payment Received',
-        'We received your payment for order order-42.',
+        'Ödeme Alındı',
+        'order-42 numaralı siparişinizin ödemesi alındı.',
         { messageKey: 'payment.completed', params: { orderId: 'order-42' } },
       );
     });
 
     it.each([
-      [DeliveryEventType.DRIVER_ASSIGNED, NotificationType.DRIVER_ASSIGNED, 'Driver Assigned', 'A driver is on the way to pick up your order order-42.', 'delivery.driver_assigned'],
-      [DeliveryEventType.PICKED_UP, NotificationType.PICKED_UP, 'Order Picked Up', 'Your order order-42 has been picked up and is on its way.', 'delivery.picked_up'],
-      [DeliveryEventType.COMPLETED, NotificationType.DELIVERED, 'Order Delivered', 'Your order order-42 has been delivered. Enjoy!', 'delivery.delivered'],
+      [DeliveryEventType.DRIVER_ASSIGNED, NotificationType.DRIVER_ASSIGNED, 'Kurye Atandı', 'order-42 numaralı siparişinizi almak için kurye yolda.', 'delivery.driver_assigned'],
+      [DeliveryEventType.PICKED_UP, NotificationType.PICKED_UP, 'Sipariş Alındı', 'order-42 numaralı siparişiniz alındı ve yolda.', 'delivery.picked_up'],
+      [DeliveryEventType.COMPLETED, NotificationType.DELIVERED, 'Sipariş Teslim Edildi', 'order-42 numaralı siparişiniz teslim edildi. Afiyet olsun!', 'delivery.delivered'],
     ])('notifies the customer on %s', async (eventType, type, title, message, messageKey) => {
       await handlerFor(eventType)(event(eventType, { deliveryId: 'd1', orderId: 'order-42', customerId: 'customer-1', status: 'X' }));
 
@@ -182,8 +182,8 @@ describe('NotificationsService', () => {
       expect(repository.create).toHaveBeenCalledWith(
         'customer-1',
         NotificationType.PAYMENT_FAILED,
-        'Payment declined',
-        'Your payment for order order-42 was declined, so the order was not placed.',
+        'Ödeme reddedildi',
+        'order-42 numaralı siparişinizin ödemesi reddedildiği için sipariş oluşturulmadı.',
         { messageKey: 'payment.failed', params: { orderId: 'order-42' } },
       );
     });
@@ -196,8 +196,8 @@ describe('NotificationsService', () => {
       expect(repository.create).toHaveBeenCalledWith(
         'customer-1',
         NotificationType.PAYMENT_REFUNDED,
-        'Refund issued',
-        'We refunded TRY 225.00 for your order order-42.',
+        'İade yapıldı',
+        'order-42 numaralı siparişiniz için 225.00 TRY iade edildi.',
         { messageKey: 'payment.refunded', params: { orderId: 'order-42', amount: '225.00', currency: 'TRY' } },
       );
     });
@@ -315,8 +315,8 @@ describe('NotificationsService', () => {
       expect(repository.create).toHaveBeenCalledWith(
         'user-7',
         'ACCOUNT_UPDATE',
-        'Application needs changes',
-        expect.stringContaining("Reviewer's note: Retake the licence photo"),
+        'Başvuruda düzeltme gerekli',
+        expect.stringContaining('İnceleyenin notu: Retake the licence photo'),
         { messageKey: 'driver.application_rejected', params: { note: 'Retake the licence photo' } },
       );
       expect(JSON.stringify(repository.create.mock.calls)).not.toContain('Blurry licence photo');
