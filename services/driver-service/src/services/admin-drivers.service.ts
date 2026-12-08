@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PaginatedResult } from '@food-delivery/shared';
 import { DriversRepository } from '../repositories/drivers.repository';
 import { Driver } from '../entities/driver.entity';
-import { cairoDate } from '../common/licence-dates';
+import { istanbulDate } from '../common/licence-dates';
 import { StaffDriverSummary, StaffLookupsClient } from '../common/staff-lookups.client';
 import { DriverApplicationService, StaffDriverApplicationView } from './driver-application.service';
 import { AdminDriverQueueQueryDto, AdminListDriversQueryDto } from '../dto/admin-drivers.dto';
@@ -51,7 +51,7 @@ export class AdminDriversService {
         verificationStatus: query.verificationStatus,
         platePrefix: query.q,
         licenceExpiringBy:
-          query.licenceExpiringWithinDays === undefined ? undefined : cairoDate(new Date(now.getTime() + query.licenceExpiringWithinDays * DAY_MS)),
+          query.licenceExpiringWithinDays === undefined ? undefined : istanbulDate(new Date(now.getTime() + query.licenceExpiringWithinDays * DAY_MS)),
       },
       query.page,
       query.limit,

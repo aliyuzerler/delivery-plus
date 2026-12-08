@@ -1,12 +1,12 @@
 import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { APP_CONFIG, AppConfig } from '../config/app-config';
-import { LICENCE_WARNING_DAYS, addDays, cairoDate } from '../common/licence-dates';
+import { LICENCE_WARNING_DAYS, addDays, istanbulDate } from '../common/licence-dates';
 import { LicenceExpiryOutcome, LicenceExpiryRepository } from '../repositories/licence-expiry.repository';
 
 /**
  * The licence expiry check (#207), every DRIVER_LICENCE_EXPIRY_CHECK_MS (hourly by default; 0 turns it
- * off). Dates are Cairo calendar dates, so a licence that expired yesterday is acted on by the first run
- * after midnight in Cairo; the hourly cadence also retries soon a driver skipped because they were on a
+ * off). Dates are Istanbul calendar dates, so a licence that expired yesterday is acted on by the first run
+ * after midnight in Istanbul; the hourly cadence also retries soon a driver skipped because they were on a
  * delivery. A Postgres advisory lock makes one instance do each run; overlapping runs in one instance
  * are skipped too. The clock is a parameter so tests pin it.
  */
@@ -37,7 +37,7 @@ export class LicenceExpiryService implements OnModuleInit, OnModuleDestroy {
     if (this.running) return null;
     this.running = true;
     try {
-      const today = cairoDate(now);
+      const today = istanbulDate(now);
       const outcome = await this.repository.run(today, addDays(today, LICENCE_WARNING_DAYS));
       if (outcome && (outcome.expired.length || outcome.skippedBusy)) {
         // Counts only: the job never logs licence dates or anything else from the application.

@@ -11,8 +11,8 @@ describe('LicenceExpiryService (#207)', () => {
     service = new LicenceExpiryService(repository as unknown as LicenceExpiryRepository, { licenceExpiryCheckIntervalMs: 0 } as AppConfig);
   });
 
-  it('uses the Cairo calendar date and a 14-day warning window', async () => {
-    // 22:30 UTC on 7 November is already 8 November in Cairo (UTC+2).
+  it('uses the Istanbul calendar date and a 14-day warning window', async () => {
+    // 22:30 UTC on 7 November is already 8 November in Istanbul (UTC+2).
     await service.run(new Date('2026-11-07T22:30:00Z'));
     expect(repository.run).toHaveBeenCalledWith('2026-11-08', '2026-11-22');
   });

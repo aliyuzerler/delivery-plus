@@ -18,12 +18,12 @@ export class SaveDriverApplicationDto {
   @Matches(/^[23]\d{13}$/, { message: 'nationalIdNumber must be a 14-digit Egyptian national ID' })
   nationalIdNumber!: string;
 
-  @ApiProperty({ description: 'Driving licence expiry date, YYYY-MM-DD (Cairo).', example: '2028-05-31' })
+  @ApiProperty({ description: 'Driving licence expiry date, YYYY-MM-DD (Istanbul).', example: '2028-05-31' })
   @IsString()
   @Matches(DATE_ONLY, { message: 'drivingLicenceExpiresOn must be a YYYY-MM-DD date' })
   drivingLicenceExpiresOn!: string;
 
-  @ApiProperty({ description: 'Vehicle licence expiry date, YYYY-MM-DD (Cairo).', example: '2027-01-15' })
+  @ApiProperty({ description: 'Vehicle licence expiry date, YYYY-MM-DD (Istanbul).', example: '2027-01-15' })
   @IsString()
   @Matches(DATE_ONLY, { message: 'vehicleLicenceExpiresOn must be a YYYY-MM-DD date' })
   vehicleLicenceExpiresOn!: string;

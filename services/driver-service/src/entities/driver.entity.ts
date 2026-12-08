@@ -63,7 +63,7 @@ export class Driver {
   @Column({ type: 'varchar', length: 64, nullable: true, select: false })
   nationalIdHash?: string | null;
 
-  /** #207: calendar dates (YYYY-MM-DD), Cairo time. */
+  /** #207: calendar dates (YYYY-MM-DD), Istanbul time. */
   @Column({ type: 'date', nullable: true })
   drivingLicenceExpiresOn!: string | null;
 

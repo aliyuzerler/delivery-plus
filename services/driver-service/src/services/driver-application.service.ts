@@ -38,9 +38,9 @@ import {
   NationalIdAlreadyRegisteredError,
 } from '../common/application-errors';
 import { ReviewDriverApplicationDto, SaveDriverApplicationDto } from '../dto/driver-application.dto';
-import { LicenceField, cairoDate, expiringLicences } from '../common/licence-dates';
+import { LicenceField, istanbulDate, expiringLicences } from '../common/licence-dates';
 
-export { cairoDate };
+export { istanbulDate };
 
 export const DRIVER_DOCUMENT_STORAGE = Symbol('DRIVER_DOCUMENT_STORAGE');
 
@@ -82,7 +82,7 @@ export interface DriverApplicationView {
   documents: ApplicationDocumentView[];
   missingDocuments: DriverDocumentType[];
   canSubmit: boolean;
-  /** Licences valid today that expire within 14 days (Cairo), soonest first: time to renew. */
+  /** Licences valid today that expire within 14 days (Istanbul), soonest first: time to renew. */
   expiringLicences: { field: LicenceField; expiresOn: string }[];
 }
 
@@ -174,7 +174,7 @@ export class DriverApplicationService {
         { decision: dto.decision, note: dto.note ? dto.note : null, reviewerUserId, submittedAt: new Date(dto.submittedAt) },
         (driver, documents) => {
           if (dto.decision !== 'VERIFIED') return;
-          const problems = applicationProblems(driver, documents, cairoDate(now));
+          const problems = applicationProblems(driver, documents, istanbulDate(now));
           if (problems) throw new ApplicationIncompleteError(problems.missingFields, problems.missingDocuments, problems.expiredLicences);
         },
         onDecided,
@@ -190,7 +190,7 @@ export class DriverApplicationService {
   }
 
   async saveApplication(driverId: string, dto: SaveDriverApplicationDto, now = new Date()): Promise<DriverApplicationView> {
-    const today = cairoDate(now);
+    const today = istanbulDate(now);
     assertExpiryDate('drivingLicenceExpiresOn', dto.drivingLicenceExpiresOn, today);
     assertExpiryDate('vehicleLicenceExpiresOn', dto.vehicleLicenceExpiresOn, today);
 
@@ -250,7 +250,7 @@ export class DriverApplicationService {
     await this.requireApplication(driverId);
     try {
       await this.applications.submitIfEditable(driverId, (driver, documents) => {
-        const problems = applicationProblems(driver, documents, cairoDate(now));
+        const problems = applicationProblems(driver, documents, istanbulDate(now));
         if (problems) throw new ApplicationIncompleteError(problems.missingFields, problems.missingDocuments, problems.expiredLicences);
       });
     } catch (error) {
@@ -315,8 +315,8 @@ export class DriverApplicationService {
       vehicleLicenceExpiresOn: driver.vehicleLicenceExpiresOn,
       documents: documents.map(({ type, version, contentType, sizeBytes, uploadedAt }) => ({ type, version, contentType, sizeBytes, uploadedAt })),
       missingDocuments: DRIVER_DOCUMENT_TYPES.filter((type) => !present.has(type)),
-      canSubmit: isEditable(driver) && !applicationProblems(driver, documents, cairoDate(now)),
-      expiringLicences: expiringLicences(driver, cairoDate(now)),
+      canSubmit: isEditable(driver) && !applicationProblems(driver, documents, istanbulDate(now)),
+      expiringLicences: expiringLicences(driver, istanbulDate(now)),
     };
   }
 }
@@ -357,7 +357,7 @@ function applicationProblems(
     : undefined;
 }
 
-/** A licence expiry must be a real calendar date, not already past in Cairo, and plausible. */
+/** A licence expiry must be a real calendar date, not already past in Istanbul, and plausible. */
 function assertExpiryDate(field: string, value: string, today: string): void {
   const [year, month, day] = value.split('-').map(Number);
   const date = new Date(Date.UTC(year, month - 1, day));

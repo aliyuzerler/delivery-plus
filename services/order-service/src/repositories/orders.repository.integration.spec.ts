@@ -1,5 +1,5 @@
 /**
- * order-service SQL against real PostgreSQL (#214): today's orders of a restaurant by the Cairo
+ * order-service SQL against real PostgreSQL (#214): today's orders of a restaurant by the Istanbul
  * calendar day, across the UTC midnight and in summer time (Egypt is UTC+3 from April to October).
  *
  * Opt-in: ORDER_TEST_DATABASE_URL, a DISPOSABLE database (the public schema is dropped and recreated).
@@ -35,14 +35,14 @@ describeDb('OrdersRepository.countTodayForRestaurant (PostgreSQL integration, #2
         status,
         createdAt,
       ]);
-    // Winter (UTC+2): the Cairo day of 2026-11-27 is 2026-11-26T22:00Z to 2026-11-27T22:00Z.
-    await add('2026-11-26T21:59:00Z'); // 23:59 on the 26th in Cairo
+    // Winter (UTC+2): the Istanbul day of 2026-11-27 is 2026-11-26T22:00Z to 2026-11-27T22:00Z.
+    await add('2026-11-26T21:59:00Z'); // 23:59 on the 26th in Istanbul
     await add('2026-11-26T22:00:00Z'); // 00:00 on the 27th
     await add('2026-11-27T12:00:00Z', restaurantId, 'CANCELLED');
     await add('2026-11-27T21:59:00Z'); // 23:59 on the 27th
     await add('2026-11-27T22:00:00Z'); // 00:00 on the 28th
     await add('2026-11-27T12:00:00Z', randomUUID()); // another restaurant
-    // Summer (UTC+3): the Cairo day of 2026-07-15 starts at 2026-07-14T21:00Z.
+    // Summer (UTC+3): the Istanbul day of 2026-07-15 starts at 2026-07-14T21:00Z.
     await add('2026-07-14T20:59:00Z');
     await add('2026-07-14T21:00:00Z');
   });
@@ -51,9 +51,9 @@ describeDb('OrdersRepository.countTodayForRestaurant (PostgreSQL integration, #2
     if (ds?.isInitialized) await ds.destroy();
   });
 
-  it('counts the Cairo calendar day, cancelled orders included, one restaurant only', async () => {
+  it('counts the Istanbul calendar day, cancelled orders included, one restaurant only', async () => {
     expect(await repo.countTodayForRestaurant(restaurantId, new Date('2026-11-27T08:00:00Z'))).toBe(3);
-    // Just after midnight in Cairo (still the 27th in UTC) it's already the 28th.
+    // Just after midnight in Istanbul (still the 27th in UTC) it's already the 28th.
     expect(await repo.countTodayForRestaurant(restaurantId, new Date('2026-11-27T22:30:00Z'))).toBe(1);
   });
 

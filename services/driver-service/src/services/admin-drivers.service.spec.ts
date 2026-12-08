@@ -25,7 +25,7 @@ const setup = () => {
 const listQuery = (extra: Partial<AdminListDriversQueryDto> = {}) => Object.assign(new AdminListDriversQueryDto(), extra);
 
 describe('AdminDriversService (#214)', () => {
-  it('lists drivers with their names, and turns "expiring within N days" into a Cairo date', async () => {
+  it('lists drivers with their names, and turns "expiring within N days" into an Istanbul date', async () => {
     const { service, drivers, lookups } = setup();
     drivers.findForAdmin.mockResolvedValue([[driver('d1', 'u1')], 41]);
     lookups.names.mockResolvedValue(new Map([['u1', 'Ali Hassan']]));

@@ -1,4 +1,4 @@
-import { addDays, cairoDate, expiringLicences } from './licence-dates';
+import { addDays, istanbulDate, expiringLicences } from './licence-dates';
 
 describe('licence dates (#207)', () => {
   it('adds calendar days across months, years and leap days', () => {
@@ -8,9 +8,10 @@ describe('licence dates (#207)', () => {
     expect(addDays('2027-02-20', 14)).toBe('2027-03-06');
   });
 
-  it('gives the date in Cairo', () => {
-    expect(cairoDate(new Date('2026-11-07T21:59:00Z'))).toBe('2026-11-07');
-    expect(cairoDate(new Date('2026-11-07T22:00:00Z'))).toBe('2026-11-08');
+  it('gives the date in Istanbul', () => {
+    // Istanbul is UTC+3 year-round: midnight falls at 21:00Z.
+    expect(istanbulDate(new Date('2026-11-07T20:59:00Z'))).toBe('2026-11-07');
+    expect(istanbulDate(new Date('2026-11-07T21:00:00Z'))).toBe('2026-11-08');
   });
 
   it('flags licences valid today that expire within 14 days, soonest first', () => {

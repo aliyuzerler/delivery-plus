@@ -353,7 +353,7 @@ export const ADMIN_RESPONSE_SCHEMAS = {
       canSubmit: { type: 'boolean' },
       expiringLicences: {
         type: 'array',
-        description: 'Licences valid today that expire within 14 days (Cairo), soonest first.',
+        description: 'Licences valid today that expire within 14 days (Istanbul), soonest first.',
         items: record({ field: { type: 'string', enum: ['drivingLicenceExpiresOn', 'vehicleLicenceExpiresOn'] }, expiresOn: { type: 'string', format: 'date' } }),
       },
       reviews: {
@@ -474,7 +474,7 @@ export const ADMIN_RESPONSE_SCHEMAS = {
         { categories: { type: 'integer' }, availableItems: { type: 'integer' } },
         { nullable: true, description: "Counts from the public menu; null when menu-service doesn't answer." },
       ),
-      ordersToday: { type: 'integer', nullable: true, description: "Orders since midnight Cairo time; null when order-service doesn't answer." },
+      ordersToday: { type: 'integer', nullable: true, description: "Orders since midnight Istanbul time; null when order-service doesn't answer." },
     },
     { description: 'The staff restaurant page (#214).' },
   ),
@@ -687,7 +687,7 @@ export const ADMIN_SERVICE_DEFINITIONS: readonly {
           { name: 'verificationStatus', description: 'Application status.', schema: { type: 'string', enum: ['PENDING', 'VERIFIED', 'REJECTED'] } },
           {
             name: 'licenceExpiringWithinDays',
-            description: 'Driving or vehicle licence ends within this many days (Cairo dates).',
+            description: 'Driving or vehicle licence ends within this many days (Istanbul dates).',
             schema: { type: 'integer', minimum: 0, maximum: 365 },
           },
           { name: 'q', description: 'The start of the licence plate, any case.', schema: { type: 'string', maxLength: 20 } },
@@ -1693,8 +1693,8 @@ const baseSchemas = {
         writeOnly: true,
         description: 'The 14-digit Egyptian national ID. Only its last 4 digits and a keyed hash are stored; it is never returned.',
       },
-      drivingLicenceExpiresOn: { type: 'string', format: 'date', description: 'Cairo date; not in the past, at most 15 years ahead.' },
-      vehicleLicenceExpiresOn: { type: 'string', format: 'date', description: 'Cairo date; not in the past, at most 15 years ahead.' },
+      drivingLicenceExpiresOn: { type: 'string', format: 'date', description: 'Istanbul date; not in the past, at most 15 years ahead.' },
+      vehicleLicenceExpiresOn: { type: 'string', format: 'date', description: 'Istanbul date; not in the past, at most 15 years ahead.' },
     },
   },
   DriverDocumentUploadUrlRequest: {
@@ -1755,7 +1755,7 @@ const baseSchemas = {
       expiringLicences: {
         type: 'array',
         description:
-          'Licences valid today that expire within 14 days (Cairo), soonest first. Once one has expired, a VERIFIED driver goes back to DRAFT for re-review and offline.',
+          'Licences valid today that expire within 14 days (Istanbul), soonest first. Once one has expired, a VERIFIED driver goes back to DRAFT for re-review and offline.',
         items: {
           type: 'object',
           required: ['field', 'expiresOn'],

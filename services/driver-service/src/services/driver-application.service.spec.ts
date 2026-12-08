@@ -11,7 +11,7 @@ import {
 } from '../repositories/driver-application.repository';
 import { DriverDocument } from '../entities/driver-document.entity';
 import { DRIVER_DOCUMENT_TYPES, DriverDocumentType } from '../common/driver-documents';
-import { DriverApplicationService, applicationStatus, cairoDate } from './driver-application.service';
+import { DriverApplicationService, applicationStatus, istanbulDate } from './driver-application.service';
 
 const DRIVER_ID = '0b6c3c1e-5d0f-4d7e-9a43-1f6f8e2b7a10';
 const NOW = new Date('2026-11-07T10:00:00Z');
@@ -119,10 +119,10 @@ describe('DriverApplicationService (#207)', () => {
       expect(repository.saveFieldsIfEditable).not.toHaveBeenCalled();
     });
 
-    it('accepts a licence that expires today in Cairo', async () => {
-      // 23:30 UTC on Nov 6 is already Nov 7 in Cairo.
+    it('accepts a licence that expires today in Istanbul', async () => {
+      // 23:30 UTC on Nov 6 is already Nov 7 in Istanbul.
       const lateEvening = new Date('2026-11-06T23:30:00Z');
-      expect(cairoDate(lateEvening)).toBe('2026-11-07');
+      expect(istanbulDate(lateEvening)).toBe('2026-11-07');
       await expect(service.saveApplication(DRIVER_ID, { ...VALID, drivingLicenceExpiresOn: '2026-11-07' }, lateEvening)).resolves.toBeDefined();
     });
 
@@ -380,7 +380,7 @@ describe('DriverApplicationService (#207)', () => {
     });
   });
   describe('licence renewal warning', () => {
-    it('lists licences expiring within 14 days in Cairo, soonest first', async () => {
+    it('lists licences expiring within 14 days in Istanbul, soonest first', async () => {
       repository.findApplication.mockResolvedValue(driver({ verificationStatus: 'VERIFIED', drivingLicenceExpiresOn: '2026-11-20', vehicleLicenceExpiresOn: '2027-06-01' }));
       expect((await service.getApplication(DRIVER_ID, NOW)).expiringLicences).toEqual([{ field: 'drivingLicenceExpiresOn', expiresOn: '2026-11-20' }]);
     });

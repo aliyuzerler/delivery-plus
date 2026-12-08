@@ -6706,12 +6706,12 @@
           "drivingLicenceExpiresOn": {
             "type": "string",
             "format": "date",
-            "description": "Cairo date; not in the past, at most 15 years ahead."
+            "description": "Istanbul date; not in the past, at most 15 years ahead."
           },
           "vehicleLicenceExpiresOn": {
             "type": "string",
             "format": "date",
-            "description": "Cairo date; not in the past, at most 15 years ahead."
+            "description": "Istanbul date; not in the past, at most 15 years ahead."
           }
         }
       },
@@ -6872,7 +6872,7 @@
           },
           "expiringLicences": {
             "type": "array",
-            "description": "Licences valid today that expire within 14 days (Cairo), soonest first. Once one has expired, a VERIFIED driver goes back to DRAFT for re-review and offline.",
+            "description": "Licences valid today that expire within 14 days (Istanbul), soonest first. Once one has expired, a VERIFIED driver goes back to DRAFT for re-review and offline.",
             "items": {
               "type": "object",
               "required": [

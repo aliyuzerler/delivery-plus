@@ -1,9 +1,9 @@
-/** #207: licences expiring this many days ahead (Cairo calendar days) are flagged to the driver. */
+/** #207: licences expiring this many days ahead (Istanbul calendar days) are flagged to the driver. */
 export const LICENCE_WARNING_DAYS = 14;
 
-/** The calendar date in Cairo, YYYY-MM-DD: licence expiry dates are Cairo dates. */
-export function cairoDate(now: Date): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+/** The calendar date in Istanbul, YYYY-MM-DD: licence expiry dates are Istanbul dates. */
+export function istanbulDate(now: Date): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
 }
 
 /** A YYYY-MM-DD date plus whole calendar days (no time zone involved: it is already a calendar date). */

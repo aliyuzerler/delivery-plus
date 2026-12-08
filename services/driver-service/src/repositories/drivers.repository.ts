@@ -101,7 +101,7 @@ export class DriversRepository {
   /**
    * #214: the staff driver list. Explicit filters; `platePrefix` is the start of the plate (stored
    * uppercase); `licenceExpiringBy` keeps drivers whose driving or vehicle licence ends on or before
-   * that Cairo date. The review queue (`queue`) is submitted, still PENDING applications, oldest first.
+   * that Istanbul date. The review queue (`queue`) is submitted, still PENDING applications, oldest first.
    */
   async findForAdmin(filter: AdminDriverFilter, page: number, limit: number): Promise<[Driver[], number]> {
     const qb = this.repo.createQueryBuilder('d');

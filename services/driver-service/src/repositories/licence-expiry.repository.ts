@@ -19,7 +19,7 @@ export interface LicenceExpiryOutcome {
 }
 
 /**
- * The licence expiry check (#207). Dates are Cairo calendar dates (YYYY-MM-DD) computed by the caller;
+ * The licence expiry check (#207). Dates are Istanbul calendar dates (YYYY-MM-DD) computed by the caller;
  * a licence is valid through its expiry date and expired from the next day.
  */
 @Injectable()

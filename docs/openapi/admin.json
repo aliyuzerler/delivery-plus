@@ -665,7 +665,7 @@
             "name": "licenceExpiringWithinDays",
             "in": "query",
             "required": false,
-            "description": "Driving or vehicle licence ends within this many days (Cairo dates).",
+            "description": "Driving or vehicle licence ends within this many days (Istanbul dates).",
             "schema": {
               "type": "integer",
               "minimum": 0,
@@ -3215,7 +3215,7 @@
           },
           "expiringLicences": {
             "type": "array",
-            "description": "Licences valid today that expire within 14 days (Cairo), soonest first.",
+            "description": "Licences valid today that expire within 14 days (Istanbul), soonest first.",
             "items": {
               "type": "object",
               "required": [
@@ -3825,7 +3825,7 @@
           "ordersToday": {
             "type": "integer",
             "nullable": true,
-            "description": "Orders since midnight Cairo time; null when order-service doesn't answer."
+            "description": "Orders since midnight Istanbul time; null when order-service doesn't answer."
           }
         },
         "additionalProperties": false
