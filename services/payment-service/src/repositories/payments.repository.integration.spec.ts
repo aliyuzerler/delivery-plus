@@ -298,7 +298,7 @@ describeDb('PaymentsRepository (PostgreSQL integration)', () => {
       expect(outcomes.filter((o) => o === 'already')).toHaveLength(9);
       expect(await ds.getRepository(Refund).count({ where: { paymentId: p.id } })).toBe(1);
       expect((await repo.findById(p.id))?.status).toBe(PaymentStatus.REFUNDED);
-      expect(await repo.findRefundByPayment(p.id)).toMatchObject({ amount: '225.00', currency: 'EGP', provider: 'SIMULATED', ...details });
+      expect(await repo.findRefundByPayment(p.id)).toMatchObject({ amount: '225.00', currency: 'TRY', provider: 'SIMULATED', ...details });
     });
 
     it('refuses a payment that never completed and writes nothing', async () => {

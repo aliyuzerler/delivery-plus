@@ -76,7 +76,7 @@ export class OrdersController {
   @Get('quote')
   @UseGuards(RolesGuard)
   @Roles(UserRole.CUSTOMER)
-  @ApiOperation({ summary: "Price the caller's current cart: subtotal, delivery fee and total in EGP (#145)" })
+  @ApiOperation({ summary: "Price the caller's current cart: subtotal, delivery fee and total in TRY (#145)" })
   quote(@Headers('authorization') authHeader: string) {
     return this.ordersService.quote(authHeader);
   }

@@ -874,7 +874,7 @@ describe('OrdersService', () => {
         subtotalAmount: '19.98',
         deliveryFee: '25.00',
         totalAmount: '44.98',
-        currency: 'EGP',
+        currency: 'TRY',
       });
     });
 
@@ -944,7 +944,7 @@ describe('OrdersService', () => {
     it("reports today's summary only to the restaurant's owner", async () => {
       (orders as any).todaySummary = jest.fn().mockResolvedValue({ orders: 3, active: 1, delivered: 1, cancelled: 1, revenue: '90.00' });
 
-      await expect(service.todaySummary('restaurant-1', 'owner-1')).resolves.toMatchObject({ orders: 3, revenue: '90.00', timezone: 'Africa/Cairo', currency: 'EGP' });
+      await expect(service.todaySummary('restaurant-1', 'owner-1')).resolves.toMatchObject({ orders: 3, revenue: '90.00', timezone: 'Europe/Istanbul', currency: 'TRY' });
       expect(restaurantClient.assertOwnership).toHaveBeenCalledWith('restaurant-1', 'owner-1');
     });
   });

@@ -34,7 +34,7 @@ export class Refund {
   @Column({ type: 'uuid' })
   customerId!: string;
 
-  /** EGP, the payment's whole amount (items + delivery fee). */
+  /** TRY, the payment's whole amount (items + delivery fee). */
   @Column('decimal', { precision: 10, scale: 2 })
   amount!: string;
 

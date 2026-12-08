@@ -1,3 +1,4 @@
+import { Currency } from '@food-delivery/shared';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { APP_CONFIG, AppConfig } from '../config/app-config';
 import { SystemTokenService } from './system-token.service';
@@ -5,7 +6,7 @@ import { SystemTokenService } from './system-token.service';
 const LOOKUP_TIMEOUT_MS = 3000;
 
 export interface StaffDriverSummary {
-  earnings: { currency: 'EGP'; pending: string; available: string; balance: string };
+  earnings: { currency: Currency; pending: string; available: string; balance: string };
   rating: { average: number | null; count: number };
 }
 

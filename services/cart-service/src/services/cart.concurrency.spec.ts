@@ -7,7 +7,7 @@ import { MenuItemDetails, MenuServiceClient } from '../common/menu-service.clien
 import { AppConfig } from '../config/app-config';
 import { InMemoryCarts } from '../testing/in-memory-carts';
 
-/** Menu items item-0 … item-29 of one restaurant, EGP 10 each; getItem yields like an HTTP call. */
+/** Menu items item-0 … item-29 of one restaurant, TRY 10 each; getItem yields like an HTTP call. */
 function menu(overrides: Record<string, Partial<MenuItemDetails>> = {}, delayMs = 0) {
   return {
     getItem: jest.fn(async (id: string) => {

@@ -871,8 +871,8 @@ async function runE2E() {
 
     // Delivery fee (#145): the quote, the order and the payment all carry the same fee and total.
     const quote = (await axios.get(`${API_URL}/api/orders/quote`, customerAuth)).data;
-    const piasters = (amount: string) => Math.round(Number(amount) * 100);
-    if (quote.currency !== 'EGP' || piasters(quote.totalAmount) !== piasters(quote.subtotalAmount) + piasters(quote.deliveryFee) || !(piasters(quote.deliveryFee) > 0)) {
+    const kuruş = (amount: string) => Math.round(Number(amount) * 100);
+    if (quote.currency !== 'TRY' || kuruş(quote.totalAmount) !== kuruş(quote.subtotalAmount) + kuruş(quote.deliveryFee) || !(kuruş(quote.deliveryFee) > 0)) {
       throw new Error(`Quote: ${JSON.stringify(quote)}`);
     }
 
@@ -963,7 +963,7 @@ async function runE2E() {
         `Fee consistency: quote ${quote.totalAmount} (fee ${quote.deliveryFee}), order ${orderRes.data.totalAmount} (fee ${orderRes.data.deliveryFee}), payment ${paymentRes.data.amount}`,
       );
     }
-    console.log(`Delivery fee: EGP ${quote.subtotalAmount} + EGP ${quote.deliveryFee} = EGP ${quote.totalAmount} in the quote, the order and the payment`);
+    console.log(`Delivery fee: TRY ${quote.subtotalAmount} + TRY ${quote.deliveryFee} = TRY ${quote.totalAmount} in the quote, the order and the payment`);
     console.log(`Payment created: ${paymentId} (status ${paymentRes.data.status})`);
 
     await waitFor(
@@ -1241,16 +1241,16 @@ async function runE2E() {
     // balance equals the sum of the entries; only the driver can read it.
     const earnings = (await axios.get(`${API_URL}/api/deliveries/me/earnings?limit=50`, driverAuth)).data;
     const mine = earnings.entries.filter((entry: { deliveryId: string }) => entry.deliveryId === deliveryId);
-    const expectedShare = (Math.floor(piasters(quote.deliveryFee) / 2) / 100).toFixed(2);
+    const expectedShare = (Math.floor(kuruş(quote.deliveryFee) / 2) / 100).toFixed(2);
     if (mine.length !== 1 || mine[0].type !== 'DELIVERY_EARNING' || mine[0].amount !== expectedShare || mine[0].status !== 'PENDING') {
       throw new Error(`Earnings for ${deliveryId}: ${JSON.stringify(mine)}`);
     }
-    if (piasters(earnings.pending) + piasters(earnings.available) !== piasters(earnings.balance)) {
+    if (kuruş(earnings.pending) + kuruş(earnings.available) !== kuruş(earnings.balance)) {
       throw new Error(`Earnings totals don't add up: ${JSON.stringify({ pending: earnings.pending, available: earnings.available, balance: earnings.balance })}`);
     }
     const customerEarnings = await statusOf(axios.get(`${API_URL}/api/deliveries/me/earnings`, customerAuth));
     if (customerEarnings !== 403) throw new Error(`A customer got ${customerEarnings} on driver earnings, expected 403`);
-    console.log(`Earnings: one PENDING EGP ${expectedShare} for this delivery (settles in ${earnings.settlementHours} h); customer 403`);
+    console.log(`Earnings: one PENDING TRY ${expectedShare} for this delivery (settles in ${earnings.settlementHours} h); customer 403`);
 
     // Ratings (#144): the order's customer rates the driver once; the driver's summary includes it.
     const ratingUrl = `${API_URL}/api/deliveries/${deliveryId}/rating`;
@@ -1494,11 +1494,11 @@ async function runE2E() {
       rejectNote.params?.cancelledBy !== 'RESTAURANT' ||
       lateReject !== 409 ||
       !(summary154.orders >= 1) ||
-      summary154.currency !== 'EGP'
+      summary154.currency !== 'TRY'
     ) {
       throw new Error(`Restaurant ops: ${JSON.stringify({ by: rejected.cancelledBy, reason: rejected.cancellationReason, note: !!rejectNote, lateReject, summary154 })}`);
     }
-    console.log(`Restaurant ops: rejected with a reason (customer notified), late reject 409, today: ${summary154.orders} orders, EGP ${summary154.revenue}`);
+    console.log(`Restaurant ops: rejected with a reason (customer notified), late reject 409, today: ${summary154.orders} orders, TRY ${summary154.revenue}`);
 
     // Cancellations and refunds (#53/#56, docs/business/cancellation-and-refunds.md).
     // Checkout is limited to 5 orders a minute per customer, and this script has just placed several:
@@ -1561,7 +1561,7 @@ async function runE2E() {
       rejectRefunded.status !== 'CANCELLED' ||
       rejectRefund.initiatedBy !== 'RESTAURANT' ||
       rejectRefund.amount !== rejectPayment.amount ||
-      rejectRefund.currency !== 'EGP' ||
+      rejectRefund.currency !== 'TRY' ||
       rejectRefund.provider !== 'SIMULATED' ||
       rejectRefundNote.params.amount !== Number(rejectPayment.amount).toFixed(2) ||
       customerRefund.initiatedBy !== 'CUSTOMER' ||
@@ -1580,7 +1580,7 @@ async function runE2E() {
       );
     }
     console.log(
-      `Refunds: restaurant reject → EGP ${rejectRefund.amount} refunded (customer notified); customer cancel → refunded once; cancel after PREPARING 409; unpaid/declined → no refund`,
+      `Refunds: restaurant reject → TRY ${rejectRefund.amount} refunded (customer notified); customer cancel → refunded once; cancel after PREPARING 409; unpaid/declined → no refund`,
     );
 
     console.log('E2E critical-path flow completed successfully!');

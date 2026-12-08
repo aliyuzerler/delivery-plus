@@ -6,6 +6,7 @@ export * from './events/base-event';
 export * from './utils/id';
 export * from './utils/egyptian-mobile';
 export * from './utils/turkish-mobile';
+export * from './utils/currency';
 export * from './utils/pii-mask';
 export * from './utils/geo';
 export * from './utils/typeorm-safety';

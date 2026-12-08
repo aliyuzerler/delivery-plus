@@ -1,13 +1,13 @@
 import { Controller, ForbiddenException, Get, Param, ParseUUIDPipe, Req, UseGuards } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
-import { JwtAuthGuard, Roles, RolesGuard, UserRole } from '@food-delivery/shared';
+import { JwtAuthGuard, Roles, RolesGuard, UserRole, Currency } from '@food-delivery/shared';
 import { EarningsService } from '../services/earnings.service';
 import { RatingsService } from '../services/ratings.service';
 
 export const DRIVER_SUMMARY_CALLER = 'system:driver-service';
 
 export interface StaffDriverSummary {
-  earnings: { currency: 'EGP'; pending: string; available: string; balance: string };
+  earnings: { currency: Currency; pending: string; available: string; balance: string };
   rating: { average: number | null; count: number };
 }
 

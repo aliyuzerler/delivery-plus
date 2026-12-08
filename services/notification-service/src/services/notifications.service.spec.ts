@@ -197,8 +197,8 @@ describe('NotificationsService', () => {
         'customer-1',
         NotificationType.PAYMENT_REFUNDED,
         'Refund issued',
-        'We refunded EGP 225.00 for your order order-42.',
-        { messageKey: 'payment.refunded', params: { orderId: 'order-42', amount: '225.00', currency: 'EGP' } },
+        'We refunded TRY 225.00 for your order order-42.',
+        { messageKey: 'payment.refunded', params: { orderId: 'order-42', amount: '225.00', currency: 'TRY' } },
       );
     });
 

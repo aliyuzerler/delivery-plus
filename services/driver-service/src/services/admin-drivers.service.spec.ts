@@ -58,7 +58,7 @@ describe('AdminDriversService (#214)', () => {
     applications.getApplicationForStaff.mockResolvedValue({ id: 'd1', reviews: [] });
     drivers.findById.mockResolvedValue(driver('d1', 'u1'));
     lookups.names.mockResolvedValue(new Map([['u1', 'Ali Hassan']]));
-    lookups.driverSummary.mockResolvedValue({ earnings: { currency: 'EGP', pending: '0.00', available: '6.25', balance: '6.25' }, rating: { average: 4.5, count: 2 } });
+    lookups.driverSummary.mockResolvedValue({ earnings: { currency: 'TRY', pending: '0.00', available: '6.25', balance: '6.25' }, rating: { average: 4.5, count: 2 } });
 
     const page = await service.detail('d1');
 

@@ -1,20 +1,6 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { NotificationsRepository } from '../repositories/notifications.repository';
-import {
-  ADMIN_ACTION_EVENT_TYPE,
-  AdminActionEvent,
-  AdminActionPayload,
-  NotFoundError,
-  PaginatedResult,
-  KafkaConsumerService,
-  TOPICS,
-  OrderEventType,
-  OrderEvent,
-  PaymentEventType,
-  PaymentEvent,
-  DeliveryEventType,
-  DeliveryEvent,
-} from '@food-delivery/shared';
+import { ADMIN_ACTION_EVENT_TYPE, AdminActionEvent, AdminActionPayload, NotFoundError, PaginatedResult, KafkaConsumerService, TOPICS, OrderEventType, OrderEvent, PaymentEventType, PaymentEvent, DeliveryEventType, DeliveryEvent, CURRENCY } from '@food-delivery/shared';
 import { ADMIN_NOTICES } from './admin-notices';
 import { Notification, NotificationParams, NotificationType } from '../entities/notification.entity';
 
@@ -104,8 +90,8 @@ export class NotificationsService implements OnModuleInit {
     await this.kafkaConsumer.subscribe<PaymentEvent['payload']>(TOPICS.PAYMENT_EVENTS, PaymentEventType.REFUNDED, async (event) => {
       const amount = Number(event.payload.amount ?? 0).toFixed(2);
       await this.notifyCustomer(event.payload.customerId, event, NotificationType.PAYMENT_REFUNDED, 'Refund issued',
-        `We refunded EGP ${amount} for your order ${event.payload.orderId}.`,
-        { messageKey: 'payment.refunded', params: { orderId: event.payload.orderId, amount, currency: 'EGP' } });
+        `We refunded TRY ${amount} for your order ${event.payload.orderId}.`,
+        { messageKey: 'payment.refunded', params: { orderId: event.payload.orderId, amount, currency: CURRENCY } });
     });
 
     // #215: staff decisions that tell the affected person. The same event is the audit record.

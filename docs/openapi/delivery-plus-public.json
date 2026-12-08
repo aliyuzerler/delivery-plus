@@ -2889,7 +2889,7 @@
     },
     "/api/orders/quote": {
       "get": {
-        "summary": "Price the current cart: subtotal, delivery fee and total (EGP)",
+        "summary": "Price the current cart: subtotal, delivery fee and total (TRY)",
         "tags": [
           "orders"
         ],
@@ -3238,7 +3238,7 @@
                     },
                     "currency": {
                       "type": "string",
-                      "example": "EGP"
+                      "example": "TRY"
                     },
                     "initiatedBy": {
                       "type": "string",
@@ -5712,13 +5712,13 @@
           "customerPhone": {
             "type": "string",
             "nullable": true,
-            "example": "+201012345678",
+            "example": "+905321234567",
             "description": "#211: the customer's phone while the delivery is active, only for its driver; every reveal is recorded. Null when unknown."
           },
           "restaurantPhone": {
             "type": "string",
             "nullable": true,
-            "example": "+201112345678",
+            "example": "+905421234567",
             "description": "#211: the restaurant's contact phone while the delivery is active, only for its driver. Null when unknown."
           }
         }
@@ -5778,7 +5778,7 @@
           "driverPhone": {
             "type": "string",
             "nullable": true,
-            "example": "+201012345678",
+            "example": "+905321234567",
             "description": "#211: the driver's phone, for the order's customer only and only while the delivery is active (DRIVER_ASSIGNED, PICKED_UP, IN_TRANSIT); null otherwise. Every reveal is recorded."
           }
         }
@@ -6227,7 +6227,7 @@
           "contactPhone": {
             "type": "string",
             "nullable": true,
-            "example": "01012345678",
+            "example": "05321234567",
             "description": "#208: an Egyptian mobile, stored as E.164; required to submit. Never public."
           },
           "cuisineTags": {
@@ -6290,7 +6290,7 @@
           "contactPhone": {
             "type": "string",
             "nullable": true,
-            "example": "01012345678",
+            "example": "05321234567",
             "description": "#208: an Egyptian mobile, stored as E.164; required to submit. Never public."
           },
           "cuisineTags": {
@@ -6458,7 +6458,7 @@
               "contactPhone": {
                 "type": "string",
                 "nullable": true,
-                "example": "+201012345678"
+                "example": "+905321234567"
               },
               "lastReview": {
                 "type": "object",

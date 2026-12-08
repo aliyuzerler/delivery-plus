@@ -182,7 +182,7 @@ class FakePaymentsRepository {
       orderId: row.orderId,
       customerId: row.customerId,
       amount: row.amount,
-      currency: 'EGP',
+      currency: 'TRY',
       provider: 'SIMULATED',
       createdAt: new Date(),
       ...details,
@@ -923,7 +923,7 @@ describe('PaymentsService', () => {
       expect(result!.status).toBe(PaymentStatus.REFUNDED);
       expect(payments.refunds.get(p.id)).toMatchObject({
         amount: '225.00',
-        currency: 'EGP',
+        currency: 'TRY',
         provider: 'SIMULATED',
         initiatedBy: RefundInitiator.RESTAURANT,
         requestedBy: null,

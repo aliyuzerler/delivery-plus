@@ -37,7 +37,7 @@ export class DriverLedgerEntry {
   @Column({ type: 'varchar', length: 40 })
   type!: LedgerEntryType;
 
-  /** EGP, two decimals; negative only for reversals. */
+  /** TRY, two decimals; negative only for reversals. */
   @Column('decimal', { precision: 10, scale: 2 })
   amount!: string;
 

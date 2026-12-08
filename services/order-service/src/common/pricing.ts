@@ -4,11 +4,11 @@
  * - of the fee, the driver earns DRIVER_SHARE_PERCENT (50) and the platform keeps the rest;
  * - if a delivery is cancelled after pickup, the driver earns DRIVER_CANCEL_AFTER_PICKUP_PERCENT (25)
  *   of the fee instead, and the platform keeps the rest.
- * Everything is computed here, in whole piasters, at checkout and stored on the order as a snapshot,
+ * Everything is computed here, in whole kuruş, at checkout and stored on the order as a snapshot,
  * so later configuration changes never alter an existing order.
  */
 export interface PricingPolicy {
-  /** Flat delivery fee in piasters (EGP × 100). */
+  /** Flat delivery fee in kuruş (TRY × 100). */
   deliveryFeePiasters: number;
   driverSharePercent: number;
   driverCancelAfterPickupPercent: number;
@@ -34,15 +34,15 @@ export function toPiasters(amount: number | string): number {
   return Math.round(value * 100);
 }
 
-export const fromPiasters = (piasters: number): string => (piasters / 100).toFixed(2);
+export const fromPiasters = (kuruş: number): string => (kuruş / 100).toFixed(2);
 
-/** #42: the items' subtotal from each line's price × quantity, in whole piasters; never a client-sent total. */
+/** #42: the items' subtotal from each line's price × quantity, in whole kuruş; never a client-sent total. */
 export function itemsSubtotal(items: ReadonlyArray<{ price: number | string; quantity: number }>): string {
   return fromPiasters(items.reduce((sum, item) => sum + toPiasters(item.price) * item.quantity, 0));
 }
 
-/** Percent of an amount in piasters, rounded down; the platform's side takes the remainder. */
-const percentOf = (piasters: number, percent: number) => Math.floor((piasters * percent) / 100);
+/** Percent of an amount in kuruş, rounded down; the platform's side takes the remainder. */
+const percentOf = (kuruş: number, percent: number) => Math.floor((kuruş * percent) / 100);
 
 export function priceOrder(subtotal: number | string, policy: PricingPolicy): PricingSnapshot {
   const subtotalPiasters = toPiasters(subtotal);
@@ -59,14 +59,14 @@ export function priceOrder(subtotal: number | string, policy: PricingPolicy): Pr
 }
 
 /**
- * Reads the policy from the environment, validating it: DELIVERY_FEE (EGP, e.g. "25.00"),
+ * Reads the policy from the environment, validating it: DELIVERY_FEE (TRY, e.g. "25.00"),
  * DELIVERY_FEE_DRIVER_SHARE_PERCENT and DELIVERY_FEE_DRIVER_CANCEL_AFTER_PICKUP_PERCENT (0–100).
- * Unset values use the decided defaults (EGP 25, 50 %, 25 %); invalid values stop the service.
+ * Unset values use the decided defaults (TRY 25, 50 %, 25 %); invalid values stop the service.
  */
 export function pricingFromEnv(env: NodeJS.ProcessEnv): PricingPolicy {
   const fee = env.DELIVERY_FEE?.trim();
   if (fee !== undefined && fee !== '' && !/^\d+(\.\d{1,2})?$/.test(fee)) {
-    throw new Error(`DELIVERY_FEE must be an amount in EGP with up to 2 decimals, got "${fee}"`);
+    throw new Error(`DELIVERY_FEE must be an amount in TRY with up to 2 decimals, got "${fee}"`);
   }
   const percent = (name: string, fallback: number) => {
     const raw = env[name]?.trim();

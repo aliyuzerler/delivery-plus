@@ -14,7 +14,7 @@ import { AddCartItemDto } from '../dto/add-cart-item.dto';
 import { UpdateCartItemDto } from '../dto/update-cart-item.dto';
 import { Cart, CartItem, CartWithTotal, emptyCart, withTotal } from '../entities/cart.model';
 
-/** Prices compared in whole piasters, so 12.5 and 12.50 are the same price. */
+/** Prices compared in whole kuruş, so 12.5 and 12.50 are the same price. */
 const toPiasters = (price: number) => Math.round(price * 100);
 
 /** F6 (#205): how often a write that lost a race to another write on the same cart is retried. */

@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 import { randomUUID } from 'crypto';
-import { PaymentStatus } from '@food-delivery/shared';
+import { PaymentStatus, CURRENCY } from '@food-delivery/shared';
 import { ACTIVE_PAYMENT_STATUSES, Payment } from '../entities/payment.entity';
 import { REFUND_PROVIDER_SIMULATED, Refund } from '../entities/refund.entity';
 
@@ -183,7 +183,7 @@ export class PaymentsRepository {
           orderId: payment.orderId,
           customerId: payment.customerId,
           amount: payment.amount,
-          currency: 'EGP',
+          currency: CURRENCY,
           provider: REFUND_PROVIDER_SIMULATED,
           ...details,
         }),

@@ -42,7 +42,7 @@ describe('EarningsService', () => {
   });
 
   it('gives staff a driver balance by driver id, settling due entries first (#214)', async () => {
-    await expect(service.totalsForStaff('driver-7', NOW)).resolves.toEqual({ currency: 'EGP', pending: '12.50', available: '6.25', balance: '18.75' });
+    await expect(service.totalsForStaff('driver-7', NOW)).resolves.toEqual({ currency: 'TRY', pending: '12.50', available: '6.25', balance: '18.75' });
     expect(ledger.settleDue).toHaveBeenCalledWith(NOW, 'driver-7');
     expect(driverClient.getOwnProfile).not.toHaveBeenCalled();
   });
@@ -54,7 +54,7 @@ describe('EarningsService', () => {
     expect(ledger.settleDue).toHaveBeenCalledWith(NOW, 'driver-1');
     expect(ledger.settleDue.mock.invocationCallOrder[0]).toBeLessThan(ledger.totals.mock.invocationCallOrder[0]);
     expect(earnings).toMatchObject({
-      currency: 'EGP',
+      currency: 'TRY',
       pending: '12.50',
       available: '6.25',
       balance: '18.75',

@@ -1,3 +1,4 @@
+import { CURRENCY, Currency } from '@food-delivery/shared';
 import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { DriverServiceClient } from '../common/driver-service.client';
 import { APP_CONFIG, AppConfig } from '../config/app-config';
@@ -16,7 +17,7 @@ export interface EarningsEntryView {
 }
 
 export interface DriverEarnings {
-  currency: 'EGP';
+  currency: Currency;
   /** Still in the settlement window. */
   pending: string;
   /** Settled, in the driver's internal wallet (no bank payouts yet). */
@@ -82,7 +83,7 @@ export class EarningsService implements OnModuleInit, OnModuleDestroy {
 
   async getForDriver(authHeader: string, page: number, limit: number, now = new Date()): Promise<DriverEarnings> {
     const empty: DriverEarnings = {
-      currency: 'EGP',
+      currency: CURRENCY,
       pending: '0.00',
       available: '0.00',
       balance: '0.00',
@@ -108,9 +109,9 @@ export class EarningsService implements OnModuleInit, OnModuleDestroy {
   }
 
   /** #214: a driver's balance for the staff console, by driver id (no token of the driver's). */
-  async totalsForStaff(driverId: string, now = new Date()): Promise<{ currency: 'EGP'; pending: string; available: string; balance: string }> {
+  async totalsForStaff(driverId: string, now = new Date()): Promise<{ currency: Currency; pending: string; available: string; balance: string }> {
     await this.ledger.settleDue(now, driverId);
-    return { currency: 'EGP', ...(await this.ledger.totals(driverId)) };
+    return { currency: CURRENCY, ...(await this.ledger.totals(driverId)) };
   }
 }
 

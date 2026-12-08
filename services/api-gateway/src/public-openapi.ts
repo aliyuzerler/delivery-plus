@@ -110,7 +110,7 @@ export const SERVICE_DEFINITIONS = [
       { method: 'get', path: '', summary: 'List the current customer orders', auth: true, statusCode: 200 },
       { method: 'get', path: '/restaurant/:restaurantId', summary: 'List orders for a restaurant', auth: true, statusCode: 200 },
       { method: 'get', path: '/restaurant/:restaurantId/summary', summary: "Today's orders and item revenue for a restaurant (owner)", auth: true, statusCode: 200 },
-      { method: 'get', path: '/quote', summary: 'Price the current cart: subtotal, delivery fee and total (EGP)', auth: true, statusCode: 200 },
+      { method: 'get', path: '/quote', summary: 'Price the current cart: subtotal, delivery fee and total (TRY)', auth: true, statusCode: 200 },
       { method: 'get', path: '/:id', summary: 'Get an order by id', auth: true, statusCode: 200 },
       { method: 'patch', path: '/:id/status', summary: 'Transition an order status', auth: true, statusCode: 200 },
     ],
@@ -379,7 +379,7 @@ export const ADMIN_RESPONSE_SCHEMAS = {
       summary: record(
         {
           earnings: record({
-            currency: { type: 'string', enum: ['EGP'] },
+            currency: { type: 'string', enum: ['TRY'] },
             pending: { type: 'string', description: 'Decimal string.' },
             available: { type: 'string', description: 'Decimal string.' },
             balance: { type: 'string', description: 'Decimal string.' },
@@ -2169,7 +2169,7 @@ export function generatePublicOpenApiDocument() {
                   paymentId: { type: 'string', format: 'uuid' },
                   orderId: { type: 'string', format: 'uuid' },
                   amount: { type: 'string', example: '225.00' },
-                  currency: { type: 'string', example: 'EGP' },
+                  currency: { type: 'string', example: 'TRY' },
                   initiatedBy: { type: 'string', enum: ['CUSTOMER', 'RESTAURANT', 'SYSTEM', 'SUPPORT'] },
                   reason: { type: 'string' },
                   provider: { type: 'string', example: 'SIMULATED' },

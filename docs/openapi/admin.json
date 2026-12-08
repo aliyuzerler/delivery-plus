@@ -433,7 +433,7 @@
                 "properties": {
                   "phone": {
                     "type": "string",
-                    "example": "01012345678"
+                    "example": "05321234567"
                   },
                   "email": {
                     "type": "string",
@@ -1630,7 +1630,7 @@
                 "properties": {
                   "phone": {
                     "type": "string",
-                    "example": "01012345678"
+                    "example": "05321234567"
                   }
                 }
               }
@@ -3350,7 +3350,7 @@
                   "currency": {
                     "type": "string",
                     "enum": [
-                      "EGP"
+                      "TRY"
                     ]
                   },
                   "pending": {

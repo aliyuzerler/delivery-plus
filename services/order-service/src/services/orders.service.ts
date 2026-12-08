@@ -1,33 +1,5 @@
 import { Inject, Injectable, Logger, OnModuleInit } from '@nestjs/common';
-import {
-  BadRequestError,
-  ForbiddenError,
-  InvalidStateTransitionError,
-  NotFoundError,
-  OrderStatus,
-  ORDER_TRANSITIONS,
-  PaginatedResult,
-  RestaurantStatus,
-  UserRole,
-  isTransitionAllowed,
-  KafkaConsumerService,
-  OrderEventType,
-  PaymentEventType,
-  PaymentEvent,
-  DeliveryEventType,
-  DeliveryEvent,
-  TOPICS,
-  OrderEvent,
-  generateCorrelationId,
-  lifecycleEventId,
-  ConflictError,
-  OrderPayload,
-  PhoneNotVerifiedError,
-  MAX_CART_ITEM_QUANTITY,
-  OutOfDeliveryAreaError,
-  RestaurantUnavailableError,
-  haversineKm,
-} from '@food-delivery/shared';
+import { BadRequestError, ForbiddenError, InvalidStateTransitionError, NotFoundError, OrderStatus, ORDER_TRANSITIONS, PaginatedResult, RestaurantStatus, UserRole, isTransitionAllowed, KafkaConsumerService, OrderEventType, PaymentEventType, PaymentEvent, DeliveryEventType, DeliveryEvent, TOPICS, OrderEvent, generateCorrelationId, lifecycleEventId, ConflictError, OrderPayload, PhoneNotVerifiedError, MAX_CART_ITEM_QUANTITY, OutOfDeliveryAreaError, RestaurantUnavailableError, haversineKm, CURRENCY, Currency } from '@food-delivery/shared';
 import { DeliveryAddress, OrdersRepository } from '../repositories/orders.repository';
 import { OrderPaymentStatus, outcomeFor } from '../common/order-outcome';
 import { itemsSubtotal, priceOrder } from '../common/pricing';
@@ -37,7 +9,7 @@ export interface OrderQuote {
   subtotalAmount: string;
   deliveryFee: string;
   totalAmount: string;
-  currency: 'EGP';
+  currency: Currency;
 }
 
 export interface OrderFeeSplit {
@@ -293,7 +265,7 @@ export class OrdersService implements OnModuleInit {
   async quote(authHeader: string): Promise<OrderQuote> {
     const cart = await this.cartClient.getCart(authHeader);
     const { subtotalAmount, deliveryFee, totalAmount } = priceOrder(cart.items.length ? cart.total : 0, this.config.pricing);
-    return { subtotalAmount, deliveryFee, totalAmount, currency: 'EGP' };
+    return { subtotalAmount, deliveryFee, totalAmount, currency: CURRENCY };
   }
 
   /** The order's internal fee split, for delivery-service's earnings ledger (ADMIN-only route). */
@@ -356,7 +328,7 @@ export class OrdersService implements OnModuleInit {
   /** Today's orders and item revenue for the owner's restaurant (#154). */
   async todaySummary(restaurantId: string, requesterId: string) {
     await this.restaurantClient.assertOwnership(restaurantId, requesterId);
-    return { restaurantId, timezone: 'Africa/Cairo', currency: 'EGP', ...(await this.orders.todaySummary(restaurantId)) };
+    return { restaurantId, timezone: 'Europe/Istanbul', currency: CURRENCY, ...(await this.orders.todaySummary(restaurantId)) };
   }
 
   /** #153: ordering needs a verified phone when the gate is on; the app answers with the verification step. */

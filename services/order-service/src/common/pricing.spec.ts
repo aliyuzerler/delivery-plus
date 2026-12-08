@@ -1,7 +1,7 @@
 import { DEFAULT_PRICING, priceOrder, pricingFromEnv } from './pricing';
 
 describe('priceOrder', () => {
-  it("applies the owner's example: EGP 200 + EGP 25 fee, split 12.50 / 12.50", () => {
+  it("applies the owner's example: TRY 200 + TRY 25 fee, split 12.50 / 12.50", () => {
     expect(priceOrder('200.00', DEFAULT_PRICING)).toEqual({
       subtotalAmount: '200.00',
       deliveryFee: '25.00',
@@ -17,7 +17,7 @@ describe('priceOrder', () => {
     expect(snapshot).toMatchObject({ deliveryFee: '25.01', driverFeeShare: '12.50', platformFeeShare: '12.51', driverCancelFeeShare: '6.25' });
   });
 
-  it('adds money in piasters, so decimals stay exact', () => {
+  it('adds money in kuruş, so decimals stay exact', () => {
     expect(priceOrder(0.1 + 0.2, DEFAULT_PRICING).totalAmount).toBe('25.30');
     expect(priceOrder('19.98', DEFAULT_PRICING).totalAmount).toBe('44.98');
   });
