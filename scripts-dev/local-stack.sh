@@ -92,6 +92,7 @@ migrate_restaurant_service() {
     export INTERNAL_AUTH_ALLOWED_SERVICES="menu-service,order-service"
     export DEFAULT_DELIVERY_RADIUS_KM="5"
     export MENU_SERVICE_URL="http://localhost:3004"
+    export PAYMENT_SERVICE_URL="http://localhost:3007"
     export SYSTEM_JWT_SECRET="local-system-jwt-development-only"
     export ORDER_SERVICE_URL="http://localhost:3006"
     export USER_SERVICE_URL="http://localhost:3002"
@@ -272,6 +273,7 @@ start_restaurant_service() {
     export INTERNAL_AUTH_ALLOWED_SERVICES="menu-service,order-service"
     export DEFAULT_DELIVERY_RADIUS_KM="5"
     export MENU_SERVICE_URL="http://localhost:3004"
+    export PAYMENT_SERVICE_URL="http://localhost:3007"
     export SYSTEM_JWT_SECRET="local-system-jwt-development-only"
     export ORDER_SERVICE_URL="http://localhost:3006"
     export USER_SERVICE_URL="http://localhost:3002"
@@ -318,6 +320,7 @@ start_cart_service() {
     export REDIS_URL="redis://localhost:6379"
     export JWT_SECRET="local-development-only"
     export MENU_SERVICE_URL="http://localhost:3004"
+    export PAYMENT_SERVICE_URL="http://localhost:3007"
     export NODE_ENV=test
     cd services/cart-service
     exec node dist/main.js
@@ -350,8 +353,11 @@ start_payment_service() {
     export KAFKA_BROKER="localhost:9092"
     export ORDER_SERVICE_URL="http://localhost:3006"
     export USER_SERVICE_URL="http://localhost:3002"
+    export RESTAURANT_SERVICE_URL="http://localhost:3003"
     # Faz 2.3: 3DS callback adresi — ağ geçidi önekiyle, müşteri tarayıcısının gördüğü biçimde.
     export PAYMENT_PUBLIC_BASE_URL="http://localhost:3000/api"
+    # Faz 2.4: pazaryeri komisyonu (%10) — dağıtım kararı, production.md belgeli.
+    export PAYMENT_COMMISSION_RATE="0.10"
     export PAYMENT_TEST_HOOKS="true"
     export NODE_ENV=test
     cd services/payment-service
@@ -443,6 +449,7 @@ start_api_gateway() {
     export USER_SERVICE_URL="http://localhost:3002"
     export RESTAURANT_SERVICE_URL="http://localhost:3003"
     export MENU_SERVICE_URL="http://localhost:3004"
+    export PAYMENT_SERVICE_URL="http://localhost:3007"
     export CART_SERVICE_URL="http://localhost:3005"
     export ORDER_SERVICE_URL="http://localhost:3006"
     export PAYMENT_SERVICE_URL="http://localhost:3007"

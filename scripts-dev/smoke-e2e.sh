@@ -125,5 +125,33 @@ ORDER_STATUS=$(echo "$ORDER_AFTER" | J "print(d['status'])")
 echo "   sipariş durumu: $ORDER_STATUS"
 [ "$ORDER_STATUS" = "CONFIRMED" ] || { echo "HATA: sipariş CONFIRMED değil"; exit 1; }
 
+echo "== 7) Alt işyeri kaydı (Faz 2.4): ödeme profili → onboarding → yerleşimli ödeme"
+# Sahip ödeme profilini gönderir (IBAN mod-97 geçerli); simülatör kaydı kabul eder → ACTIVE.
+PAYOUT=$(curl -s -m 10 -X PUT $API/api/restaurants/$REST_ID/payout-profile -H "Authorization: Bearer $OWNER_TOKEN" -H "Content-Type: application/json" \
+  -d "{\"iban\":\"TR33 0006 1005 1978 6457 8413 26\",\"taxOffice\":\"Kadıköy\",\"contactName\":\"Duman Sahibi\",\"email\":\"$OWNER_EMAIL\",\"city\":\"İstanbul\",\"address\":\"Test Cad. 1\"}")
+PAYOUT_STATUS=$(echo "$PAYOUT" | J "print(d['subMerchantStatus'])" 2>/dev/null) || true
+echo "   ödeme profili: $PAYOUT_STATUS (IBAN maskeli: $(echo "$PAYOUT" | J "print(d['ibanMasked'][:6] + '...')" 2>/dev/null))"
+[ "$PAYOUT_STATUS" = "ACTIVE" ] || { echo "HATA: alt işyeri kaydı ACTIVE değil: $(echo "$PAYOUT" | head -c 300)"; exit 1; }
+
+# Yerleşim kayıtlı restoranda yeni bir 3DS ödemesi yine uçtan uca çalışmalı.
+CART2=$(curl -s -m 10 -X POST $API/api/cart/items -H "Authorization: Bearer $CUST_TOKEN" -H "Content-Type: application/json" \
+  -d "{\"menuItemId\":\"$ITEM_ID\",\"quantity\":1}")
+ORDER2=$(curl -s -m 10 -X POST $API/api/orders -H "Authorization: Bearer $CUST_TOKEN" -H "Content-Type: application/json" \
+  -H "Idempotency-Key: smoke-3ds-settled-$(date +%s)" -d "{\"deliveryAddress\":\"Duman Cad. 3DS No: 1\"}")
+ORDER2_ID=$(echo "$ORDER2" | J "print(d['id'])" 2>/dev/null) || true
+[ -n "$ORDER2_ID" ] || { echo "HATA: yerleşim sonrası sipariş açılamadı: $(echo "$ORDER2" | head -c 300)"; exit 1; }
+PAY2=$(curl -s -m 10 -X POST $API/api/payments -H "Authorization: Bearer $CUST_TOKEN" -H "Content-Type: application/json" \
+  -d "{\"orderId\":\"$ORDER2_ID\"}")
+PAY2_ID=$(echo "$PAY2" | J "print(d['id'])" 2>/dev/null) || true
+[ -n "$PAY2_ID" ] || { echo "HATA: ödeme açılamadı: $(echo "$PAY2" | head -c 300)"; exit 1; }
+TD2=$(curl -s -m 15 -X POST $API/api/payments/$PAY2_ID/3ds/initialize -H "Authorization: Bearer $CUST_TOKEN")
+HTML2=$(echo "$TD2" | J "import base64; print(base64.b64decode(d['threeDSHtmlContent']).decode()[:20])" 2>/dev/null) || true
+[ -n "$HTML2" ] || { echo "HATA: yerleşimli 3DS başlatılamadı: $(echo "$TD2" | head -c 400)"; exit 1; }
+CB2=$(curl -s -m 10 -X POST "$API/api/payments/iyzico/callback?paymentId=$PAY2_ID")
+CB2_STATUS=$(echo "$CB2" | J "print(d['status'])" 2>/dev/null) || true
+echo "   yerleşimli ödeme: $CB2_STATUS"
+[ "$CB2_STATUS" = "COMPLETED" ] || { echo "HATA: yerleşimli ödeme COMPLETED değil: $CB2"; exit 1; }
+echo "   (pazaryeri kalemi birim testlerinde doğrulandı: subMerchantKey + komisyon sonrası pay)"
+
 echo
 echo "TÜM ADIMLAR GEÇTİ ✓"

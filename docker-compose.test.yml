@@ -223,6 +223,7 @@ services:
         SERVICE_NAME: restaurant-service
     restart: unless-stopped
     environment:
+      PAYMENT_SERVICE_URL: http://payment-service:3007
       NODE_ENV: test
       DATABASE_URL: postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/restaurant_service
       REDIS_URL: redis://redis:6379
@@ -363,8 +364,11 @@ services:
       KAFKA_BROKER: kafka:29092
       ORDER_SERVICE_URL: http://order-service:3006
       USER_SERVICE_URL: http://user-service:3002
+      RESTAURANT_SERVICE_URL: http://restaurant-service:3003
       # Faz 2.3: 3DS callback URL base — gateway ön ekiyle, müşteri tarayıcısının gördüğü biçimde.
       PAYMENT_PUBLIC_BASE_URL: http://localhost:8080/api
+      # Faz 2.4: pazaryeri komisyonu (%10) — dağıtım kararı.
+      PAYMENT_COMMISSION_RATE: '0.10'
       # #201: the Integration job and seeds force payment outcomes with simulateFailure.
       # Only the test and E2E stacks turn the hook on; everywhere else it is a 400.
       PAYMENT_TEST_HOOKS: 'true'

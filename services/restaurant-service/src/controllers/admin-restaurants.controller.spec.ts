@@ -37,11 +37,50 @@ describe('admin restaurants DTOs (#214)', () => {
 
 describe('InternalRestaurantsController (#214)', () => {
   const restaurants = { findByOwner: jest.fn().mockResolvedValue([{ id: 'r1', vkn: 'x' }]) };
-  const controller = new InternalRestaurantsController(restaurants as never);
+  const profiles = { findByRestaurantId: jest.fn() };
+  const controller = new InternalRestaurantsController(
+    restaurants as never,
+    profiles as never,
+  );
 
   it('is SYSTEM-only, gives user-service the ids, and refuses other services', async () => {
     expect(new Reflector().get(ROLES_KEY, InternalRestaurantsController.prototype.byOwner)).toEqual([UserRole.SYSTEM]);
     await expect(controller.byOwner('o1', { user: { sub: 'system:user-service' } })).resolves.toEqual({ ids: ['r1'] });
     await expect(controller.byOwner('o1', { user: { sub: 'system:order-service' } })).rejects.toThrow('Only user-service');
+  });
+});
+
+describe('InternalRestaurantsController.settlement (Faz 2.4 / ADR-003)', () => {
+  const restaurants = { findByOwner: jest.fn() };
+  const profiles = { findByRestaurantId: jest.fn() };
+  const controller = new InternalRestaurantsController(restaurants as never, profiles as never);
+  const asPaymentService = { user: { sub: 'system:payment-service' } };
+
+  it('is SYSTEM-only and payment-service-only', () => {
+    expect(new Reflector().get(ROLES_KEY, InternalRestaurantsController.prototype.settlement)).toEqual([UserRole.SYSTEM]);
+    expect(new Reflector().get(ROLES_KEY, InternalRestaurantsController.prototype.settlement)).toEqual([UserRole.SYSTEM]);
+    void asPaymentService;
+  });
+
+  it('an ACTIVE registration settles: the key goes to payment-service', async () => {
+    profiles.findByRestaurantId.mockResolvedValueOnce({ subMerchantKey: 'sm-1', subMerchantStatus: 'ACTIVE' });
+    await expect(controller.settlement('r1', asPaymentService)).resolves.toEqual({ subMerchantKey: 'sm-1', subMerchantStatus: 'ACTIVE' });
+  });
+
+  it('a PENDING/REJECTED registration never leaks its key', async () => {
+    profiles.findByRestaurantId.mockResolvedValueOnce({ subMerchantKey: null, subMerchantStatus: 'PENDING' });
+    await expect(controller.settlement('r1', asPaymentService)).resolves.toEqual({ subMerchantKey: null, subMerchantStatus: 'PENDING' });
+    profiles.findByRestaurantId.mockResolvedValueOnce({ subMerchantKey: null, subMerchantStatus: 'REJECTED' });
+    await expect(controller.settlement('r1', asPaymentService)).resolves.toEqual({ subMerchantKey: null, subMerchantStatus: 'REJECTED' });
+  });
+
+  it('404 when the owner has not submitted a payout profile (a normal state, not an error)', async () => {
+    profiles.findByRestaurantId.mockResolvedValueOnce(null);
+    await expect(controller.settlement('r1', asPaymentService)).rejects.toThrow('no payout profile');
+  });
+
+  it('refuses every other caller, even SYSTEM ones', async () => {
+    await expect(controller.settlement('r1', { user: { sub: 'system:order-service' } })).rejects.toThrow('Not allowed');
+    await expect(controller.settlement('r1', { user: { sub: undefined } })).rejects.toThrow('Not allowed');
   });
 });

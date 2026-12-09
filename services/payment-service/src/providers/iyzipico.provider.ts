@@ -7,6 +7,8 @@ import {
   PaymentProvider,
   RefundRequest,
   RefundResult,
+  SubMerchantOnboardingRequest,
+  SubMerchantOnboardingResult,
   ThreeDsInitializeRequest,
   ThreeDsInitializeResult,
   ThreeDsCompletionRequest,
@@ -18,6 +20,7 @@ interface IyzipayResponse {
   status?: 'success' | 'failure';
   paymentId?: string;
   threeDSHtmlContent?: string;
+  subMerchantKey?: string;
   errorCode?: string;
   errorMessage?: string;
   [key: string]: unknown;
@@ -70,6 +73,49 @@ export class IyzipicoProvider implements PaymentProvider {
       this.secretKey + payload.iyziEventType + payload.paymentId + payload.paymentConversationId + payload.status;
     const expected = createHmac('sha256', this.secretKey).update(message).digest('hex');
     return expected === signature.trim().toLowerCase();
+  }
+
+  /**
+   * Faz 2.4: registers a restaurant as the marketplace's sub-merchant
+   * (`POST /onboarding/submerchant`; docs.iyzico.com marketplace). The platform's restaurant id is
+   * `subMerchantExternalId`, so a re-submit that already holds a `subMerchantKey` updates the same
+   * registration (`PUT /onboarding/submerchant` — the update form sends no `subMerchantType`).
+   *
+   * Restaurants on this platform registered with a VKN, i.e. the LIMITED_OR_JOINT_STOCK_COMPANY
+   * form: `legalCompanyTitle`, `taxNumber` and `taxOffice` are required; PERSONAL sole-proprietor
+   * onboarding (TCKN + contact surname) is a future addition when such restaurants exist.
+   * A decisive refusal (e.g. IBAN/title mismatch) is a result, never a throw.
+   */
+  async onboardSubMerchant(request: SubMerchantOnboardingRequest): Promise<SubMerchantOnboardingResult> {
+    const shared = {
+      locale: 'tr' as const,
+      conversationId: request.restaurantId,
+      subMerchantExternalId: request.restaurantId,
+      name: request.legalName,
+      email: request.email,
+      gsmNumber: request.gsmNumber,
+      iban: request.iban,
+      address: request.address,
+      city: request.city,
+      country: 'Türkiye',
+      contactName: request.contactName,
+      taxNumber: request.taxNumber,
+      taxOffice: request.taxOffice,
+      legalCompanyTitle: request.legalName,
+    };
+    // Update form: PUT with the existing key, without subMerchantType (docs).
+    if (request.subMerchantKey) {
+      const body = JSON.stringify({ ...shared, subMerchantKey: request.subMerchantKey });
+      const response = await this.put('/onboarding/submerchant', body);
+      if (response.status === 'success') return { succeeded: true, subMerchantKey: request.subMerchantKey };
+      return { succeeded: false, refusalReason: `${response.errorCode ?? 'unknown'}: ${response.errorMessage ?? 'onboarding update failed'}` };
+    }
+    const body = JSON.stringify({ ...shared, subMerchantType: 'LIMITED_OR_JOINT_STOCK_COMPANY' });
+    const response = await this.post('/onboarding/submerchant', body);
+    if (response.status === 'success' && response.subMerchantKey) {
+      return { succeeded: true, subMerchantKey: String(response.subMerchantKey) };
+    }
+    return { succeeded: false, refusalReason: `${response.errorCode ?? 'unknown'}: ${response.errorMessage ?? 'onboarding failed'}` };
   }
 
   /**
@@ -190,6 +236,21 @@ export class IyzipicoProvider implements PaymentProvider {
       typeof response.errorMessage === 'string' &&
       (/already refund/i.test(response.errorMessage) || /zaten iade/i.test(response.errorMessage))
     );
+  }
+
+  private async put(path: string, body: string): Promise<IyzipayResponse> {
+    const { header, randomKey } = this.authorizationHeader(path, body);
+    const response = await fetch(`${this.baseUrl}${path}`, {
+      method: 'PUT',
+      headers: {
+        Authorization: header,
+        'Content-Type': 'application/json',
+        'x-iyzi-rnd': randomKey,
+      },
+      body,
+    });
+    if (!response.ok) throw new Error(`iyzipico ${path} answered HTTP ${response.status}`);
+    return (await response.json()) as IyzipayResponse;
   }
 
   private async post(path: string, body: string): Promise<IyzipayResponse> {

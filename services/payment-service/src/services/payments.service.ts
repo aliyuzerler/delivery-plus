@@ -20,6 +20,7 @@ import {
 import { PaymentsRepository, RefundDetails, isUniqueViolation } from '../repositories/payments.repository';
 import { PaymentWebhookEventsRepository } from '../repositories/payment-webhook-events.repository';
 import { BuyerProfile, UserServiceClient } from '../common/user-service.client';
+import { RestaurantSettlementClient } from '../common/restaurant-settlement.client';
 import { Refund, RefundInitiator } from '../entities/refund.entity';
 import { OrderDto, OrderServiceClient } from '../common/order-service.client';
 import { APP_CONFIG, AppConfig } from '../config/app-config';
@@ -55,16 +56,24 @@ const SIDE_EFFECTS: Partial<Record<PaymentStatus, { eventType: PaymentEventType;
 };
 
 /**
- * Faz 2.3: the PSP's buyer/addresses/basket from what the platform actually knows — no invented
- * fields. `identityNumber` uses iyzipico's documented sandbox value until TCKN collection is a
- * deliberate (KVKK) profile decision (ADR-003). Real providers need phone and city; the simulator
- * ignores them, so the check is per provider.
+ * Faz 2.3 + 2.4: the PSP's buyer/addresses/basket from what the platform actually knows — no
+ * invented fields. `identityNumber` uses iyzipico's documented sandbox value until TCKN collection
+ * is a deliberate (KVKK) profile decision (ADR-003). Real providers need phone and city; the
+ * simulator ignores them, so the check is per provider.
+ *
+ * Faz 2.4 marketplace settlement: a restaurant with an ACTIVE sub-merchant registration gets its
+ * basket item split — `subMerchantPrice` is the payment minus the platform's commission (cents
+ * math, so the two parts always sum back to the exact price). Without settlement the item stays
+ * on the platform account: the simulator accepts that, iyzipico refuses it (the restaurant must
+ * finish its payout registration before it can be paid).
  */
 export function composeThreeDsBuyer(
   payment: Payment,
   order: { id: string; status: OrderStatus; totalAmount: string; deliveryAddress?: string | null },
   buyer: BuyerProfile,
   providerName: string,
+  settlement: { subMerchantKey: string } | null,
+  commissionRate = 0.1,
 ): { buyer: BuyerDetails; billingAddress: AddressDetails; shippingAddress: AddressDetails; basketItems: BasketItem[] } {
   if (providerName === 'iyzico' && !buyer.phone) {
     throw new BadRequestError('Profilinizde doğrulanmış bir telefon numarası yok; ödeme için gereklidir.');
@@ -89,12 +98,30 @@ export function composeThreeDsBuyer(
     },
     billingAddress: { address, contactName: buyer.fullName, city, country: 'Türkiye' },
     shippingAddress: { address, contactName: buyer.fullName, city, country: 'Türkiye' },
-    // Marketplace basket (sub-merchant items per restaurant) lands with sub-merchant onboarding
-    // (Faz 2.4); until then one item carries the whole order, so prices sum to the payment.
+    // One item carries the whole order, so prices always sum to the payment; the marketplace split
+    // rides on that item via the restaurant's sub-merchant registration (Faz 2.4).
     basketItems: [
-      { id: `${order.id}:total`, name: `Sipariş ${order.id.slice(0, 8)}`, category1: 'Yemek', itemType: 'PHYSICAL', price: payment.amount },
+      {
+        id: `${order.id}:total`,
+        name: `Sipariş ${order.id.slice(0, 8)}`,
+        category1: 'Yemek',
+        itemType: 'PHYSICAL',
+        price: payment.amount,
+        ...(settlement ? { subMerchantKey: settlement.subMerchantKey, subMerchantPrice: subMerchantShare(payment.amount, commissionRate) } : {}),
+      },
     ],
   };
+}
+
+/**
+ * Faz 2.4: the restaurant's share of a TRY price after the platform's commission — in cents, so
+ * `share + commission` always equals the price exactly, at every rate.
+ */
+export function subMerchantShare(amount: string, commissionRate: number): string {
+  const cents = Math.round(Number(amount) * 100);
+  if (!Number.isInteger(cents) || cents <= 0) throw new BadRequestError(`Geçersiz ödeme tutarı: ${amount}`);
+  const shareCents = cents - Math.round(cents * commissionRate);
+  return (shareCents / 100).toFixed(2);
 }
 
 /** Who ended an order, as order.cancelled carries it, to the refund's initiator. */
@@ -142,6 +169,7 @@ export class PaymentsService {
     @Inject(PAYMENT_PROVIDER) private readonly provider: PaymentProvider,
     private readonly userClient: UserServiceClient,
     private readonly webhookEvents: PaymentWebhookEventsRepository,
+    private readonly settlementClient: RestaurantSettlementClient,
   ) {}
 
   /**
@@ -410,11 +438,26 @@ export class PaymentsService {
       throw new ConflictError(`Payment ${paymentId} is being finalized, please retry`);
     }
 
-    const [order, buyer] = await Promise.all([
-      this.orderClient.getOrderAsSystem(payment.orderId),
+    const order = await this.orderClient.getOrderAsSystem(payment.orderId);
+    const [buyer, settlement] = await Promise.all([
       this.userClient.getBuyer(customerId),
+      // Bakım/devre dışı durumunda yerleşim yok sayılır: simülatör kabul eder, iyzipico aşağıda zorunlu kılar.
+      this.settlementClient.getSettlement(order.restaurantId).catch(() => null),
     ]);
-    const composed = composeThreeDsBuyer(payment, order, buyer, this.provider.name);
+    // Faz 2.4: iyzipico is a marketplace — every basket item must settle somewhere. Without the
+    // restaurant's ACTIVE registration the charge would stay on the platform account, which the
+    // PSP refuses; the customer should not be the one discovering that.
+    if (this.provider.name === 'iyzico' && (!settlement || !settlement.subMerchantKey)) {
+      throw new BadRequestError('Restoranın ödeme altyapısı kaydı tamamlanmamış; şimdilik ödeme alamıyor.');
+    }
+    const composed = composeThreeDsBuyer(
+      payment,
+      order,
+      buyer,
+      this.provider.name,
+      settlement?.subMerchantKey ? { subMerchantKey: settlement.subMerchantKey } : null,
+      this.config.commissionRate,
+    );
 
     const result = await this.provider.initialize3ds({
       paymentId: payment.id,

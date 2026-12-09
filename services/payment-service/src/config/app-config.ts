@@ -12,6 +12,14 @@ export interface AppConfig {
   orderServiceUrl: string;
   /** Faz 2.3: user-service, for the buyer record a PSP charge needs. */
   userServiceUrl: string;
+  /** Faz 2.4: restaurant-service, for the restaurant's sub-merchant settlement. */
+  restaurantServiceUrl: string;
+  /**
+   * Faz 2.4: the platform's marketplace commission, as a fraction of each order's payment
+   * (0.10 = 10%). The restaurant's sub-merchant price is the payment minus this; a deployment
+   * decision, documented in production.md.
+   */
+  commissionRate: number;
   /**
    * Faz 2.3: the externally reachable base of this service's routes, as the customer's browser
    * sees it (gateway prefix included), used to build 3DS callback URLs. Required for iyzipico.
@@ -113,6 +121,15 @@ export function loadSimulatorConfig(
   };
 }
 
+/** PAYMENT_COMMISSION_RATE: a fraction in [0, 1); the default matches the marketplace plan (10%). */
+function parseCommissionRate(raw: string | undefined): number {
+  const rate = raw === undefined ? 0.1 : Number(raw);
+  if (!Number.isFinite(rate) || rate < 0 || rate >= 1) {
+    throw new Error('PAYMENT_COMMISSION_RATE must be a fraction in [0, 1), e.g. 0.10 for 10%');
+  }
+  return rate;
+}
+
 export function loadConfig(): AppConfig {
   const required = ['DATABASE_URL', 'JWT_SECRET'];
   const missing = required.filter((key) => !process.env[key]);
@@ -130,6 +147,8 @@ export function loadConfig(): AppConfig {
     systemJwtSecret: loadSystemJwtSecret(process.env.NODE_ENV || 'development'),
     orderServiceUrl: process.env.ORDER_SERVICE_URL || 'http://localhost:3006',
     userServiceUrl: process.env.USER_SERVICE_URL || 'http://localhost:3002',
+    restaurantServiceUrl: process.env.RESTAURANT_SERVICE_URL || 'http://localhost:3003',
+    commissionRate: parseCommissionRate(process.env.PAYMENT_COMMISSION_RATE),
     paymentPublicBaseUrl: (process.env.PAYMENT_PUBLIC_BASE_URL || 'http://localhost:3000/api').replace(/\/$/, ''),
     ...loadSimulatorConfig(nodeEnv),
     sideEffectsSweepMs: parseInt(process.env.PAYMENT_SIDE_EFFECTS_SWEEP_MS || '30000', 10),

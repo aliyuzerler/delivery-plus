@@ -1,7 +1,11 @@
-import { Controller, ForbiddenException, Get, Param, ParseUUIDPipe, Req, UseGuards } from '@nestjs/common';
+import { Controller, ForbiddenException, Get, HttpCode, HttpStatus, NotFoundException, Param, ParseUUIDPipe, Req, UseGuards } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
 import { JwtAuthGuard, Roles, RolesGuard, UserRole } from '@food-delivery/shared';
 import { RestaurantsRepository } from '../repositories/restaurants.repository';
+import { PayoutProfilesRepository } from '../repositories/payout-profiles.repository';
+
+/** The services allowed to read a restaurant's settlement state (Faz 2.4). */
+export const SETTLEMENT_CALLERS = ['system:payment-service'];
 
 /**
  * Internal only (`/internal/...` is never reached through the gateway). The person page of the staff
@@ -10,7 +14,10 @@ import { RestaurantsRepository } from '../repositories/restaurants.repository';
 @ApiExcludeController()
 @Controller('internal/restaurants')
 export class InternalRestaurantsController {
-  constructor(private readonly restaurants: RestaurantsRepository) {}
+  constructor(
+    private readonly restaurants: RestaurantsRepository,
+    private readonly profiles: PayoutProfilesRepository,
+  ) {}
 
   @Get('by-owner/:ownerId')
   @UseGuards(JwtAuthGuard, RolesGuard)
@@ -18,5 +25,30 @@ export class InternalRestaurantsController {
   async byOwner(@Param('ownerId', new ParseUUIDPipe()) ownerId: string, @Req() request: { user?: { sub?: string } }): Promise<{ ids: string[] }> {
     if (request.user?.sub !== 'system:user-service') throw new ForbiddenException('Only user-service links people to restaurants');
     return { ids: (await this.restaurants.findByOwner(ownerId)).map((restaurant) => restaurant.id) };
+  }
+
+  /**
+   * Faz 2.4: what a charge needs to know about a restaurant's payout registration — the ACTIVE
+   * sub-merchant key or why there is none. Payment-service only; 404 when the owner has not
+   * submitted a payout profile yet (a normal state, not an error).
+   */
+  @Get(':id/settlement')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.SYSTEM)
+  @HttpCode(HttpStatus.OK)
+  async settlement(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() request: { user?: { sub?: string } },
+  ): Promise<{ subMerchantKey: string | null; subMerchantStatus: string }> {
+    if (!SETTLEMENT_CALLERS.includes(request.user?.sub ?? '')) {
+      throw new ForbiddenException('Not allowed to read settlement state');
+    }
+    const profile = await this.profiles.findByRestaurantId(id);
+    if (!profile) throw new NotFoundException(`Restaurant ${id} has no payout profile`);
+    // Only an ACTIVE registration settles charges; the key never leaves for anything less.
+    return {
+      subMerchantKey: profile.subMerchantStatus === 'ACTIVE' ? profile.subMerchantKey ?? null : null,
+      subMerchantStatus: profile.subMerchantStatus,
+    };
   }
 }

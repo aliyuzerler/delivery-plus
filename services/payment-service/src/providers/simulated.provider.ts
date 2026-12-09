@@ -5,6 +5,8 @@ import {
   PaymentProvider,
   RefundRequest,
   RefundResult,
+  SubMerchantOnboardingRequest,
+  SubMerchantOnboardingResult,
   ThreeDsCompletionRequest,
   ThreeDsInitializeRequest,
   ThreeDsInitializeResult,
@@ -27,6 +29,12 @@ export class SimulatedPaymentProvider implements PaymentProvider {
   private readonly logger = new Logger(SimulatedPaymentProvider.name);
 
   constructor(private readonly successRate: number) {}
+
+  /** Faz 2.4: no real PSP in the simulator — the key is stable per restaurant so retries look idempotent. */
+  onboardSubMerchant(request: SubMerchantOnboardingRequest): Promise<SubMerchantOnboardingResult> {
+    this.logger.log(`Simulated sub-merchant onboarding: restaurant ${request.restaurantId} (${request.legalName})`);
+    return Promise.resolve({ succeeded: true, subMerchantKey: `simsub_${request.restaurantId}` });
+  }
 
   charge(request: ChargeRequest): Promise<ChargeResult> {
     const succeeded =

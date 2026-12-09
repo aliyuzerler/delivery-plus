@@ -56,6 +56,69 @@ describe('IyzipicoProvider — webhook verification (X-IYZ-SIGNATURE-V3, Direct 
   });
 });
 
+
+describe('IyzipicoProvider — sub-merchant onboarding (Faz 2.4, POST/PUT /onboarding/submerchant)', () => {
+  const request = {
+    restaurantId: 'r-123',
+    legalName: 'Test Kebap Ltd.',
+    email: 'owner@example.com',
+    gsmNumber: '+905321234567',
+    iban: 'TR330006100519786457841326',
+    taxNumber: '1234567890',
+    taxOffice: 'Kadıköy',
+    address: 'Test Cad. 1',
+    city: 'İstanbul',
+    contactName: 'Ayşe Yılmaz',
+  };
+
+  it('creates a company sub-merchant: subMerchantExternalId is the restaurant id, type LIMITED_OR_JOINT_STOCK_COMPANY, key from the response', async () => {
+    const calls = mockFetch(200, { status: 'success', subMerchantKey: 'sm-990' });
+    const result = await PROVIDER.onboardSubMerchant(request);
+    expect(result).toEqual({ succeeded: true, subMerchantKey: 'sm-990' });
+
+    const [call] = calls;
+    expect(call.url).toBe('https://sandbox-api.iyzipay.com/onboarding/submerchant');
+    expect(call.init.method).toBe('POST');
+    const body = JSON.parse(String(call.init.body));
+    expect(body.subMerchantExternalId).toBe('r-123');
+    expect(body.conversationId).toBe('r-123');
+    expect(body.subMerchantType).toBe('LIMITED_OR_JOINT_STOCK_COMPANY');
+    expect(body.legalCompanyTitle).toBe('Test Kebap Ltd.');
+    expect(body.taxNumber).toBe('1234567890');
+    expect(body.taxOffice).toBe('Kadıköy');
+    expect(body.iban).toBe('TR330006100519786457841326');
+    // imza: aynı formülün bağımsız kuruluşuyla eşleşmeli
+    const auth = String(call.init.headers && (call.init.headers as Record<string, string>).Authorization);
+    expect(auth).toMatch(/^IYZWSv2 /);
+  });
+
+  it('updates the existing registration when a subMerchantKey is given: PUT, no subMerchantType (docs update form)', async () => {
+    const calls = mockFetch(200, { status: 'success' });
+    const result = await PROVIDER.onboardSubMerchant({ ...request, subMerchantKey: 'sm-990' });
+    expect(result).toEqual({ succeeded: true, subMerchantKey: 'sm-990' });
+
+    const [call] = calls;
+    expect(call.init.method).toBe('PUT');
+    const body = JSON.parse(String(call.init.body));
+    expect(body.subMerchantKey).toBe('sm-990');
+    expect(body.subMerchantType).toBeUndefined();
+    expect(body.subMerchantExternalId).toBe('r-123');
+  });
+
+  it('a decisive PSP refusal is a result with the reason, never a throw', async () => {
+    mockFetch(200, { status: 'failure', errorCode: '3001', errorMessage: 'IBAN unvan ile eşleşmiyor' });
+    const result = await PROVIDER.onboardSubMerchant(request);
+    expect(result.succeeded).toBe(false);
+    expect(result.refusalReason).toContain('3001');
+    expect(result.refusalReason).toContain('IBAN unvan');
+  });
+
+  it('a transport failure throws (the profile stays PENDING and the owner can retry)', async () => {
+    global.fetch = jest.fn(async () => new Response('gate', { status: 502 })) as unknown as typeof fetch;
+    await expect(PROVIDER.onboardSubMerchant(request)).rejects.toThrow('HTTP 502');
+  });
+});
+
 describe('IyzipicoProvider — charge (POST /payment/auth, marketplace)', () => {
   const base = {
     paymentId: 'pay-1',

@@ -46,6 +46,7 @@ const payments = {
           new SimulatedPaymentProvider(1),
           { getBuyer: jest.fn() } as never,
           { record: jest.fn(), markProcessed: jest.fn() } as never,
+          { getSettlement: jest.fn().mockResolvedValue(null) } as never,
         ),
     },
   ],

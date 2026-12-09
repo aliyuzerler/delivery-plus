@@ -1,4 +1,4 @@
-import { ABANDONED_PROCESSING_REASON, PaymentsService, SIMULATE_FAILURE_DISABLED, paymentEventId } from './payments.service';
+import { ABANDONED_PROCESSING_REASON, PaymentsService, SIMULATE_FAILURE_DISABLED, composeThreeDsBuyer, paymentEventId, subMerchantShare } from './payments.service';
 import { PaymentsRepository, CreatePaymentData, RefundDetails, RefundOutcome } from '../repositories/payments.repository';
 import { Refund, RefundInitiator } from '../entities/refund.entity';
 import { OrderServiceClient, OrderDto } from '../common/order-service.client';
@@ -251,6 +251,9 @@ describe('PaymentsService', () => {
   const userClient = { getBuyer: jest.fn().mockResolvedValue({ id: 'customer-1', fullName: 'Ayşe Yılmaz', email: 'ayse@example.com', phone: '+905321234567', address: 'Adres 1', city: 'İstanbul' }) };
   // Webhook olay alayı: gerçek tablodaki benzersizlik kısıtını taklit eder —
   // aynı (provider, eventType, providerPaymentId, status, conversationId) ikinci kez null döner.
+  // Faz 2.4 alayı: restoranın alt işyeri yerleşimi (yokluğu simülatörde normal).
+  const settlementClient = { getSettlement: jest.fn().mockResolvedValue(null) };
+
   const webhookSeen = new Set<string>();
   const webhookEvents = {
     record: jest.fn(async (input: { provider: string; eventType: string; providerPaymentId: string; paymentConversationId: string; status: string }) => {
@@ -272,6 +275,7 @@ describe('PaymentsService', () => {
     initialize3ds: jest.fn(),
     complete3ds: jest.fn(),
     verifyWebhook: jest.fn(),
+    onboardSubMerchant: jest.fn().mockResolvedValue({ succeeded: true, subMerchantKey: 'simsub_r1' }),
   };
 
   // The test hooks are on here, as on the test stack: most cases force an outcome with simulateFailure.
@@ -321,9 +325,62 @@ describe('PaymentsService', () => {
       simulatedProvider,
       userClient as never,
       webhookEvents as never,
+      settlementClient as never,
     );
   });
 
+
+
+  describe('Faz 2.4: pazaryeri yerleşimi (sub-merchant)', () => {
+    const profile = { id: 'customer-1', fullName: 'Ayşe Yılmaz', email: 'ayse@example.com', phone: '+905321234567', address: 'Adres 1', city: 'İstanbul' };
+
+    it('composeThreeDsBuyer splits the basket item for an ACTIVE registration: subMerchantPrice = price − commission, cents exact', () => {
+      const p = seedSynced(PaymentStatus.PENDING);
+      const composed = composeThreeDsBuyer(p, order(), profile, 'iyzico', { subMerchantKey: 'sm-1' }, 0.1);
+      const item = composed.basketItems[0];
+      expect(item.subMerchantKey).toBe('sm-1');
+      expect(item.subMerchantPrice).toBe('17.98'); // 19.98 − %10 komisyon, sent bazlı
+      // pay + komisyon her zaman fiyata denk (sent bazlı)
+      expect(Math.round(Number(item.subMerchantPrice) * 100) + Math.round(Number(item.price) * 100 * 0.1)).toBe(Math.round(Number(item.price) * 100));
+    });
+
+    it('subMerchantShare is exact at every rate: share + commission always equals the price', () => {
+      for (const rate of [0, 0.05, 0.1, 0.125, 0.333]) {
+        const price = '99.99';
+        const share = subMerchantShare(price, rate);
+        const cents = Math.round(Number(price) * 100);
+        const commissionCents = Math.round(cents * rate);
+        expect(Math.round(Number(share) * 100)).toBe(cents - commissionCents);
+      }
+    });
+
+    it('without settlement the item stays on the platform account (simulator tolerates)', () => {
+      const p = seedSynced(PaymentStatus.PENDING);
+      const composed = composeThreeDsBuyer(p, order(), profile, 'simulator', null);
+      expect(composed.basketItems[0].subMerchantKey).toBeUndefined();
+      expect(composed.basketItems[0].subMerchantPrice).toBeUndefined();
+    });
+
+    it('initializeThreeDs refuses (400) on iyzipico when the restaurant has no ACTIVE settlement', async () => {
+      const p = seedSynced(PaymentStatus.PENDING);
+      simulatedProvider.name = 'iyzico' as never;
+      try {
+        await expect(service.initializeThreeDs('customer-1', p.id)).rejects.toThrow(/ödeme altyapısı kaydı tamamlanmamış/);
+      } finally {
+        simulatedProvider.name = 'simulator' as never;
+      }
+    });
+
+    it('initialize3ds receives the settlement split when the restaurant is registered', async () => {
+      const p = seedSynced(PaymentStatus.PENDING);
+      settlementClient.getSettlement.mockResolvedValueOnce({ subMerchantKey: 'sm-2', subMerchantStatus: 'ACTIVE' });
+      simulatedProvider.initialize3ds = jest.fn().mockResolvedValue({ succeeded: true, providerPaymentId: 'iyz-3ds-9', threeDSHtmlContent: 'PGh0bWw+' });
+      await service.initializeThreeDs('customer-1', p.id);
+      const request = simulatedProvider.initialize3ds.mock.calls[0][0];
+      expect(request.basketItems[0].subMerchantKey).toBe('sm-2');
+      expect(request.basketItems[0].subMerchantPrice).toBe(subMerchantShare(p.amount, 0.1));
+    });
+  });
 
   describe('Faz 2.3: 3D Secure + webhook (#223 / ADR-003)', () => {
     it('initializeThreeDs composes the buyer from the profiles and records the PSP payment id', async () => {
@@ -638,6 +695,7 @@ describe('PaymentsService', () => {
         simulatedProvider,
         userClient as never,
         webhookEvents as never,
+        settlementClient as never,
       );
 
     it.each([false, true])('refuses simulateFailure: %s with 400 when PAYMENT_TEST_HOOKS is off, before touching the payment', async (simulateFailure) => {

@@ -8,9 +8,11 @@ import { RefundWorkerService } from '../../services/refund-worker.service';
 import { PaymentsRepository } from '../../repositories/payments.repository';
 import { PaymentWebhookEventsRepository } from '../../repositories/payment-webhook-events.repository';
 import { UserServiceClient } from '../../common/user-service.client';
+import { RestaurantSettlementClient } from '../../common/restaurant-settlement.client';
 import { PaymentsService } from '../../services/payments.service';
 import { PaymentsController } from '../../controllers/payments.controller';
 import { ThreeDsController } from '../../controllers/three-ds.controller';
+import { InternalSubMerchantsController } from '../../controllers/internal-sub-merchants.controller';
 import { OrderServiceClient } from '../../common/order-service.client';
 import { SystemTokenService } from '../../common/system-token.service';
 import { APP_CONFIG, AppConfig } from '../../config/app-config';
@@ -26,13 +28,14 @@ import { IyzipicoProvider } from '../../providers/iyzipico.provider';
       inject: [APP_CONFIG],
     }),
   ],
-  controllers: [PaymentsController, ThreeDsController],
+  controllers: [PaymentsController, ThreeDsController, InternalSubMerchantsController],
   providers: [
     PaymentsService,
     RefundWorkerService,
     PaymentsRepository,
     PaymentWebhookEventsRepository,
     UserServiceClient,
+    RestaurantSettlementClient,
     OrderServiceClient,
     SystemTokenService,
     {

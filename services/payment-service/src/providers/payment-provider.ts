@@ -92,6 +92,38 @@ export interface ChargeResult {
   providerData?: Record<string, unknown>;
 }
 
+/** Faz 2.4 (ADR-003): what a restaurant needs to become the marketplace's payee. */
+export interface SubMerchantOnboardingRequest {
+  /**
+   * The platform restaurant id — iyzipico's `subMerchantExternalId`, our idempotency link: the same
+   * restaurant is registered once; a re-submit with a `subMerchantKey` updates that registration.
+   */
+  restaurantId: string;
+  /** The company title; iyzipico requires it for the company sub-merchant types. */
+  legalName: string;
+  /** Contact email (the owner's) and Turkish mobile in E.164. */
+  email: string;
+  gsmNumber: string;
+  /** Normalized Turkish IBAN (26 chars, no spaces). */
+  iban: string;
+  /** The restaurant's VKN. */
+  taxNumber: string;
+  /** Vergi dairesi; required for company sub-merchants. */
+  taxOffice: string;
+  address: string;
+  city: string;
+  contactName: string;
+  /** Present when re-submitting: the provider updates (PUT) the existing registration. */
+  subMerchantKey?: string;
+}
+
+export interface SubMerchantOnboardingResult {
+  succeeded: boolean;
+  /** The marketplace payee id, stored on the restaurant's payout profile. */
+  subMerchantKey?: string;
+  refusalReason?: string;
+}
+
 /** The customer-facing start of the mandatory (Türkiye) 3D Secure flow. */
 export interface ThreeDsInitializeRequest {
   paymentId: string;
@@ -151,6 +183,12 @@ export interface WebhookPayload {
 
 export interface PaymentProvider {
   readonly name: 'simulator' | 'iyzico';
+  /**
+   * Faz 2.4: registers (or, with `subMerchantKey`, updates) a restaurant as the marketplace's
+   * sub-merchant so its basket items can carry settlement. A decisive PSP refusal is a result,
+   * never a throw — the caller records it with the reason and can re-submit.
+   */
+  onboardSubMerchant(request: SubMerchantOnboardingRequest): Promise<SubMerchantOnboardingResult>;
   charge(request: ChargeRequest): Promise<ChargeResult>;
   /** The default customer flow in Türkiye: 3DS is mandatory (ADR-003). */
   initialize3ds(request: ThreeDsInitializeRequest): Promise<ThreeDsInitializeResult>;
