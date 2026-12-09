@@ -88,6 +88,8 @@ export interface ChargeResult {
   providerPaymentId?: string;
   /** A refusal reason for the customer, when the charge did not succeed. */
   refusalReason?: string;
+  /** Faz 2.3: reconciliation data of the charge (e.g. iyzipico `itemTransactions`, for item refunds). */
+  providerData?: Record<string, unknown>;
 }
 
 /** The customer-facing start of the mandatory (Türkiye) 3D Secure flow. */

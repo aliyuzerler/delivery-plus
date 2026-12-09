@@ -44,6 +44,8 @@ const payments = {
           { paymentSuccessRate: 1, paymentTestHooks: false, processingTimeoutMs: 60_000, processingAbandonMs: 900_000 } as never,
           { publish: jest.fn() } as unknown as KafkaProducerService,
           new SimulatedPaymentProvider(1),
+          { getBuyer: jest.fn() } as never,
+          { record: jest.fn(), markProcessed: jest.fn() } as never,
         ),
     },
   ],

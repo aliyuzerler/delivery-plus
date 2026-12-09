@@ -11,6 +11,7 @@ import { ProfilesRepository } from '../../repositories/profiles.repository';
 import { UsersService } from '../../services/users.service';
 import { UsersController } from '../../controllers/users.controller';
 import { InternalNamesController } from '../../controllers/internal-names.controller';
+import { InternalBuyerController } from '../../controllers/internal-buyer.controller';
 import { AdminUsersController } from '../../controllers/admin-users.controller';
 import { AdminUsersService } from '../../services/admin-users.service';
 import { AuthServiceClient } from '../../common/auth-service.client';
@@ -29,7 +30,7 @@ import { S3StorageService } from '@food-delivery/shared';
       inject: [APP_CONFIG],
     }),
   ],
-  controllers: [UsersController, AdminUsersController, InternalNamesController],
+  controllers: [UsersController, AdminUsersController, InternalNamesController, InternalBuyerController],
   providers: [
     UsersService,
     ProfilesRepository,

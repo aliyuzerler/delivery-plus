@@ -10,6 +10,13 @@ export interface AppConfig {
   /** #202: signs/verifies service-to-service SYSTEM tokens; required in production (see loadSystemJwtSecret). */
   systemJwtSecret: string;
   orderServiceUrl: string;
+  /** Faz 2.3: user-service, for the buyer record a PSP charge needs. */
+  userServiceUrl: string;
+  /**
+   * Faz 2.3: the externally reachable base of this service's routes, as the customer's browser
+   * sees it (gateway prefix included), used to build 3DS callback URLs. Required for iyzipico.
+   */
+  paymentPublicBaseUrl: string;
   /**
    * Faz 2 / ADR-003 (#223): the provider that moves money. 'simulator' only in test/dev (or a
    * closed demo with PAYMENT_SIMULATOR_IN_PRODUCTION=true); production defaults to 'iyzico'.
@@ -122,6 +129,8 @@ export function loadConfig(): AppConfig {
     jwtSecret: process.env.JWT_SECRET as string,
     systemJwtSecret: loadSystemJwtSecret(process.env.NODE_ENV || 'development'),
     orderServiceUrl: process.env.ORDER_SERVICE_URL || 'http://localhost:3006',
+    userServiceUrl: process.env.USER_SERVICE_URL || 'http://localhost:3002',
+    paymentPublicBaseUrl: (process.env.PAYMENT_PUBLIC_BASE_URL || 'http://localhost:3000/api').replace(/\/$/, ''),
     ...loadSimulatorConfig(nodeEnv),
     sideEffectsSweepMs: parseInt(process.env.PAYMENT_SIDE_EFFECTS_SWEEP_MS || '30000', 10),
     processingTimeoutMs: parseInt(process.env.PAYMENT_PROCESSING_TIMEOUT_MS || '60000', 10),

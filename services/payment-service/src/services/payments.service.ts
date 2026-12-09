@@ -5,6 +5,7 @@ import {
   ForbiddenError,
   InvalidStateTransitionError,
   NotFoundError,
+  UnauthorizedError,
   OrderStatus,
   PAYMENT_TRANSITIONS,
   PaymentStatus,
@@ -17,12 +18,14 @@ import {
   generateCorrelationId,
 } from '@food-delivery/shared';
 import { PaymentsRepository, RefundDetails, isUniqueViolation } from '../repositories/payments.repository';
+import { PaymentWebhookEventsRepository } from '../repositories/payment-webhook-events.repository';
+import { BuyerProfile, UserServiceClient } from '../common/user-service.client';
 import { Refund, RefundInitiator } from '../entities/refund.entity';
 import { OrderDto, OrderServiceClient } from '../common/order-service.client';
 import { APP_CONFIG, AppConfig } from '../config/app-config';
 import { CreatePaymentDto } from '../dto/create-payment.dto';
 import { ProcessPaymentDto } from '../dto/process-payment.dto';
-import { PAYMENT_PROVIDER, PaymentProvider } from '../providers/payment-provider';
+import { AddressDetails, BasketItem, BuyerDetails, ChargeResult, PAYMENT_PROVIDER, PaymentProvider, WebhookPayload } from '../providers/payment-provider';
 import { ACTIVE_PAYMENT_STATUSES, Payment, UQ_PAYMENTS_ACTIVE_ORDER } from '../entities/payment.entity';
 import { v5 as uuidv5 } from 'uuid';
 import { randomUUID } from 'crypto';
@@ -50,6 +53,49 @@ const SIDE_EFFECTS: Partial<Record<PaymentStatus, { eventType: PaymentEventType;
   [PaymentStatus.FAILED]: { eventType: PaymentEventType.FAILED, orderStatus: OrderStatus.FAILED },
   [PaymentStatus.REFUNDED]: { eventType: PaymentEventType.REFUNDED },
 };
+
+/**
+ * Faz 2.3: the PSP's buyer/addresses/basket from what the platform actually knows — no invented
+ * fields. `identityNumber` uses iyzipico's documented sandbox value until TCKN collection is a
+ * deliberate (KVKK) profile decision (ADR-003). Real providers need phone and city; the simulator
+ * ignores them, so the check is per provider.
+ */
+export function composeThreeDsBuyer(
+  payment: Payment,
+  order: { id: string; status: OrderStatus; totalAmount: string; deliveryAddress?: string | null },
+  buyer: BuyerProfile,
+  providerName: string,
+): { buyer: BuyerDetails; billingAddress: AddressDetails; shippingAddress: AddressDetails; basketItems: BasketItem[] } {
+  if (providerName === 'iyzico' && !buyer.phone) {
+    throw new BadRequestError('Profilinizde doğrulanmış bir telefon numarası yok; ödeme için gereklidir.');
+  }
+  if (providerName === 'iyzico' && !buyer.city) {
+    throw new BadRequestError('Profilinizde şehir bilgisi yok; ödeme için gereklidir.');
+  }
+  const [name = buyer.fullName, ...rest] = buyer.fullName.trim().split(/\s+/);
+  const address = buyer.address?.trim() || order.deliveryAddress?.trim() || 'Adres kayıtlı değil';
+  const city = buyer.city?.trim() || 'Belirtilmemiş';
+  return {
+    buyer: {
+      id: buyer.id,
+      name,
+      surname: rest.join(' ') || buyer.fullName,
+      identityNumber: '11111111111',
+      email: buyer.email,
+      gsmNumber: buyer.phone ?? '',
+      registrationAddress: address,
+      city,
+      country: 'Türkiye',
+    },
+    billingAddress: { address, contactName: buyer.fullName, city, country: 'Türkiye' },
+    shippingAddress: { address, contactName: buyer.fullName, city, country: 'Türkiye' },
+    // Marketplace basket (sub-merchant items per restaurant) lands with sub-merchant onboarding
+    // (Faz 2.4); until then one item carries the whole order, so prices sum to the payment.
+    basketItems: [
+      { id: `${order.id}:total`, name: `Sipariş ${order.id.slice(0, 8)}`, category1: 'Yemek', itemType: 'PHYSICAL', price: payment.amount },
+    ],
+  };
+}
 
 /** Who ended an order, as order.cancelled carries it, to the refund's initiator. */
 const REFUND_INITIATORS: Record<string, RefundInitiator> = {
@@ -94,6 +140,8 @@ export class PaymentsService {
     @Inject(APP_CONFIG) private readonly config: AppConfig,
     private readonly kafkaProducer: KafkaProducerService,
     @Inject(PAYMENT_PROVIDER) private readonly provider: PaymentProvider,
+    private readonly userClient: UserServiceClient,
+    private readonly webhookEvents: PaymentWebhookEventsRepository,
   ) {}
 
   /**
@@ -233,11 +281,19 @@ export class PaymentsService {
       currency: 'TRY',
       simulatedOutcome: simulateFailure === undefined ? undefined : simulateFailure ? 'fail' : 'succeed',
     });
-    const succeeded = outcome.succeeded;
-    const target = succeeded ? PaymentStatus.COMPLETED : PaymentStatus.FAILED;
+    return this.settleByOutcome(paymentId, token, outcome);
+  }
+
+  /**
+   * Faz 2.3 (#223): settles a claimed PROCESSING payment by a provider outcome — the common tail of
+   * a direct charge and a 3DS completion. Fenced by the claim token; the loser of a race returns
+   * what the winner settled. Reconciliation data (e.g. itemTransactions) is stored best-effort.
+   */
+  private async settleByOutcome(paymentId: string, token: string, outcome: ChargeResult): Promise<Payment> {
+    const target = outcome.succeeded ? PaymentStatus.COMPLETED : PaymentStatus.FAILED;
     this.assertTransition(PaymentStatus.PROCESSING, target);
 
-    const settled = await this.payments.settleProcessing(paymentId, token, target, succeeded ? undefined : outcome.refusalReason);
+    const settled = await this.payments.settleProcessing(paymentId, token, target, outcome.succeeded ? undefined : outcome.refusalReason);
     if (!settled) {
       const current = await this.findOrThrow(paymentId);
       if (this.isSettled(current.status)) return this.completeSideEffects(current);
@@ -245,6 +301,11 @@ export class PaymentsService {
         throw new ConflictError(`Payment ${paymentId} is being processed by another request`);
       }
       throw new InvalidStateTransitionError('Payment', current.status, target);
+    }
+    if (outcome.providerData) {
+      await this.payments.updateProviderData(paymentId, outcome.providerData).catch((err: Error) => {
+        this.logger.warn(`Could not store provider data of payment ${paymentId}: ${err.message}`);
+      });
     }
 
     return this.completeSideEffects(await this.findOrThrow(paymentId));
@@ -327,6 +388,143 @@ export class PaymentsService {
   }
 
   /**
+   * Faz 2.3 (ADR-003): starts the customer's mandatory 3D Secure flow. Composes the PSP's buyer,
+   * addresses and basket from the platform's own records, initializes with the provider, and
+   * records the PSP's payment id on the (still PENDING) payment. The customer is shown
+   * `threeDSHtmlContent`; their return posts to the callback URL, which completes the charge.
+   */
+  async initializeThreeDs(customerId: string, paymentId: string): Promise<{ payment: Payment; threeDSHtmlContent: string }> {
+    const payment = await this.findOrThrow(paymentId);
+    if (payment.customerId !== customerId) {
+      throw new ForbiddenError('You do not own this payment');
+    }
+    if (this.isSettled(payment.status)) {
+      throw new ConflictError(`Payment ${paymentId} is already settled (${payment.status})`);
+    }
+    if (payment.status !== PaymentStatus.PENDING) {
+      throw new ConflictError(`Payment ${paymentId} is being processed`);
+    }
+    // The order must be PAYMENT_PENDING and have no owed side effects, exactly like processPayment.
+    const ready = await this.completeSideEffects(payment, 'conflict');
+    if (this.hasOwedSideEffects(ready)) {
+      throw new ConflictError(`Payment ${paymentId} is being finalized, please retry`);
+    }
+
+    const [order, buyer] = await Promise.all([
+      this.orderClient.getOrderAsSystem(payment.orderId),
+      this.userClient.getBuyer(customerId),
+    ]);
+    const composed = composeThreeDsBuyer(payment, order, buyer, this.provider.name);
+
+    const result = await this.provider.initialize3ds({
+      paymentId: payment.id,
+      orderId: payment.orderId,
+      amount: payment.amount,
+      currency: 'TRY',
+      callbackUrl: `${this.config.paymentPublicBaseUrl}/payments/iyzico/callback?paymentId=${payment.id}`,
+      ...composed,
+    });
+    if (!result.succeeded || !result.threeDSHtmlContent) {
+      throw new BadRequestError(result.refusalReason ?? '3D Secure initialization failed');
+    }
+    if (!(await this.payments.saveProviderInit(payment.id, this.provider.name, result.providerPaymentId!))) {
+      throw new ConflictError(`Payment ${paymentId} is no longer awaiting 3D Secure initialization`);
+    }
+    this.logger.log(`3DS initialized: payment ${payment.id} of order ${payment.orderId} (${this.provider.name} ${result.providerPaymentId})`);
+    return { payment: await this.findOrThrow(paymentId), threeDSHtmlContent: result.threeDSHtmlContent };
+  }
+
+  /**
+   * Faz 2.3: the customer's browser returned from the bank page. The query parameter is ours (the
+   * callback URL we composed); the bank's form fields are deliberately not trusted — the outcome
+   * comes from the provider's completion call, which validates the real 3DS session. Idempotent:
+   * a settled payment just returns its state.
+   */
+  async completeThreeDs(paymentId: string): Promise<Payment> {
+    const payment = await this.findOrThrow(paymentId);
+    if (this.isSettled(payment.status)) return this.completeSideEffects(payment);
+    if (!payment.providerPaymentId) {
+      throw new ConflictError(`Payment ${paymentId} has no 3D Secure session to complete`);
+    }
+
+    if (payment.status === PaymentStatus.PROCESSING) {
+      const token = randomUUID();
+      if (!(await this.payments.reclaimExpiredProcessing(paymentId, token, this.config.processingTimeoutMs))) {
+        throw new ConflictError(`Payment ${paymentId} is already being processed`);
+      }
+      return this.settleThreeDs(paymentId, token);
+    }
+
+    const ready = await this.completeSideEffects(payment, 'conflict');
+    if (this.hasOwedSideEffects(ready)) {
+      throw new ConflictError(`Payment ${paymentId} is being finalized, please retry`);
+    }
+    const token = randomUUID();
+    if (!(await this.payments.claimProcessing(paymentId, token))) {
+      const current = await this.findOrThrow(paymentId);
+      if (this.isSettled(current.status)) return this.completeSideEffects(current);
+      throw new ConflictError(`Payment ${paymentId} is already being processed`);
+    }
+    return this.settleThreeDs(paymentId, token);
+  }
+
+  private async settleThreeDs(paymentId: string, token: string): Promise<Payment> {
+    const payment = await this.findOrThrow(paymentId);
+    const outcome = await this.provider.complete3ds({ paymentId, providerPaymentId: payment.providerPaymentId! });
+    return this.settleByOutcome(paymentId, token, outcome);
+  }
+
+  /**
+   * Faz 2.3 (ADR-003): a provider webhook. The signature is verified first; every verified event
+   * is recorded exactly once (redeliveries are no-ops). The webhook is a trigger, not the source
+   * of truth (docs.iyzico.com): a SUCCESS event only completes a charge whose claim was left
+   * behind (the callback is the primary completion path); refunds stay platform-driven.
+   */
+  async processWebhook(payload: WebhookPayload, signature: string): Promise<{ firstTime: boolean; acted: boolean }> {
+    if (!this.provider.verifyWebhook(payload, signature)) {
+      throw new UnauthorizedError('Invalid webhook signature');
+    }
+    const recorded = await this.webhookEvents.record({
+      provider: this.provider.name,
+      eventType: payload.iyziEventType,
+      providerPaymentId: payload.paymentId,
+      paymentConversationId: payload.paymentConversationId,
+      status: payload.status,
+      signature,
+      payload: { ...payload },
+    });
+    if (!recorded.event) return { firstTime: false, acted: false };
+
+    let acted = false;
+    try {
+      const payment = await this.payments.findByProviderPaymentId(payload.paymentId);
+      if (payment && payment.id === payload.paymentConversationId) {
+        if (this.isSettled(payment.status)) {
+          acted = true; // a terminal payment needs no action; the record is the audit trail
+        } else if (payment.status === PaymentStatus.PROCESSING && payload.status.toUpperCase() === 'SUCCESS') {
+          const token = randomUUID();
+          if (await this.payments.reclaimExpiredProcessing(payment.id, token, this.config.processingTimeoutMs)) {
+            this.logger.warn(`Webhook ${payload.iyziEventType} took over the stale claim of payment ${payment.id}`);
+            await this.settleThreeDs(payment.id, token);
+            acted = true;
+          }
+        } else {
+          this.logger.log(`Webhook ${payload.iyziEventType} (${payload.status}) needs no action on payment ${payment.id} (${payment.status})`);
+          acted = true;
+        }
+      } else {
+        this.logger.warn(`Webhook ${payload.iyziEventType} for unknown paymentConversationId ${payload.paymentConversationId}`);
+        acted = true;
+      }
+      await this.webhookEvents.markProcessed(recorded.event.id);
+    } catch (err) {
+      // The event stays recorded with processedAt null: the reconciliation sweep (Faz 3) retries it.
+      this.logger.warn(`Webhook ${payload.iyziEventType} of payment ${payload.paymentConversationId} could not be acted on: ${(err as Error).message}`);
+    }
+    return { firstTime: true, acted };
+  }
+
+  /**
    * Finishes side effects that a failed or crashed request left owed (e.g. a refund whose event
    * could not be published while another request held the lease). Safe to run anywhere, any time:
    * each payment's side effects are leased and tracked per status.
@@ -356,6 +554,8 @@ export class PaymentsService {
         amount: payment.amount,
         currency: 'TRY',
         reason: details.reason,
+        // Faz 2.3: kalem bazlı iade (önerilen biçim) için sağlayıcının kalemleri, işlemden saklanmışsa.
+        transactions: (payment.providerData?.itemTransactions as { paymentTransactionId: string; price: string }[] | undefined) ?? undefined,
       });
       if (!refund.succeeded) {
         throw new BadRequestError(`The payment provider refused the refund: ${refund.refusalReason ?? 'unknown reason'}`);

@@ -349,6 +349,9 @@ start_payment_service() {
     export SYSTEM_JWT_SECRET="local-system-jwt-development-only"
     export KAFKA_BROKER="localhost:9092"
     export ORDER_SERVICE_URL="http://localhost:3006"
+    export USER_SERVICE_URL="http://localhost:3002"
+    # Faz 2.3: 3DS callback adresi — ağ geçidi önekiyle, müşteri tarayıcısının gördüğü biçimde.
+    export PAYMENT_PUBLIC_BASE_URL="http://localhost:3000/api"
     export PAYMENT_TEST_HOOKS="true"
     export NODE_ENV=test
     cd services/payment-service

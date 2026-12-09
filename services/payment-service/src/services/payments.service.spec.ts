@@ -110,7 +110,22 @@ class FakePaymentsRepository {
     return true;
   });
 
-  findAbandonedProcessing = jest.fn(async (olderThanMs: number) =>
+  // Faz 2.3: sağlayıcı alanları — gerçek depodaki atomik koşullarla aynı davranış.
+  saveProviderInit = jest.fn(async (id: string, provider: string, providerPaymentId: string) => {
+    const row = this.rows.get(id);
+    if (!row || row.status !== PaymentStatus.PENDING) return false;
+    Object.assign(row, { provider, providerPaymentId });
+    return true;
+  });
+
+  findByProviderPaymentId = jest.fn(async (providerPaymentId: string) => {
+    const row = [...this.rows.values()].find((p) => p.providerPaymentId === providerPaymentId);
+    return row ? this.copy(row) : null;
+  });
+
+  updateProviderData = jest.fn(async () => undefined);
+
+  findAbandonedProcessing = jest.fn(async (olderThanMs: number) => 
     [...this.rows.values()]
       .filter((p) => p.status === PaymentStatus.PROCESSING && (!p.processingClaimedAt || p.processingClaimedAt.getTime() < Date.now() - olderThanMs))
       .map((p) => ({ ...p })),
@@ -232,6 +247,21 @@ describe('PaymentsService', () => {
   let orderClient: jest.Mocked<OrderServiceClient>;
   let kafka: { publish: jest.Mock };
 
+  // Faz 2.3 alayları: alıcı profili + webhook olay deposu.
+  const userClient = { getBuyer: jest.fn().mockResolvedValue({ id: 'customer-1', fullName: 'Ayşe Yılmaz', email: 'ayse@example.com', phone: '+905321234567', address: 'Adres 1', city: 'İstanbul' }) };
+  // Webhook olay alayı: gerçek tablodaki benzersizlik kısıtını taklit eder —
+  // aynı (provider, eventType, providerPaymentId, status, conversationId) ikinci kez null döner.
+  const webhookSeen = new Set<string>();
+  const webhookEvents = {
+    record: jest.fn(async (input: { provider: string; eventType: string; providerPaymentId: string; paymentConversationId: string; status: string }) => {
+      const key = [input.provider, input.eventType, input.providerPaymentId, input.status, input.paymentConversationId].join('|');
+      if (webhookSeen.has(key)) return { event: null };
+      webhookSeen.add(key);
+      return { event: { id: `we-${webhookSeen.size}` } };
+    }),
+    markProcessed: jest.fn().mockResolvedValue(undefined),
+  };
+
   // Sahte sağlayıcı: outcome'u test başına ayarlanır; varsayılan başarı (config.paymentSuccessRate=0.9
   // yerine deterministik olsun diye alay üzerinden).
   const simulatedProvider = {
@@ -270,6 +300,8 @@ describe('PaymentsService', () => {
       updateOrderStatus: jest.fn().mockResolvedValue(undefined),
     } as unknown as jest.Mocked<OrderServiceClient>;
     kafka = { publish: jest.fn().mockResolvedValue(undefined) };
+    webhookSeen.clear();
+    webhookEvents.markProcessed.mockClear();
     simulatedProvider.outcome = { succeeded: true, providerPaymentId: 'sim_test' };
     // Gerçek SimulatedPaymentProvider gibi: #201 kancası sadece test yığınlarında, sağlayıcıda.
     simulatedProvider.charge.mockReset().mockImplementation(async (req: { simulatedOutcome?: 'succeed' | 'fail' }) =>
@@ -287,7 +319,132 @@ describe('PaymentsService', () => {
       config,
       kafka as unknown as KafkaProducerService,
       simulatedProvider,
+      userClient as never,
+      webhookEvents as never,
     );
+  });
+
+
+  describe('Faz 2.3: 3D Secure + webhook (#223 / ADR-003)', () => {
+    it('initializeThreeDs composes the buyer from the profiles and records the PSP payment id', async () => {
+      const p = seedSynced(PaymentStatus.PENDING);
+      simulatedProvider.initialize3ds = jest.fn().mockResolvedValue({
+        succeeded: true,
+        providerPaymentId: 'iyz-3ds-1',
+        threeDSHtmlContent: 'PGh0bWw+M0RTPC9odG1sPg==',
+      });
+
+      const result = await service.initializeThreeDs('customer-1', p.id);
+
+      expect(result.threeDSHtmlContent).toBe('PGh0bWw+M0RTPC9odG1sPg==');
+      expect(simulatedProvider.initialize3ds).toHaveBeenCalledTimes(1);
+      const request = simulatedProvider.initialize3ds.mock.calls[0][0];
+      expect(request.paymentId).toBe(p.id);
+      expect(request.callbackUrl).toContain(`/payments/iyzico/callback?paymentId=${p.id}`);
+      expect(request.buyer).toMatchObject({ id: 'customer-1', name: 'Ayşe', surname: 'Yılmaz', gsmNumber: '+905321234567', city: 'İstanbul' });
+      expect(request.basketItems[0].price).toBe(p.amount);
+      expect((await payments.findById(p.id))?.providerPaymentId).toBe('iyz-3ds-1');
+      expect((await payments.findById(p.id))?.provider).toBe('simulator');
+    });
+
+    it("initializeThreeDs refuses payments that are not the customer's, or not PENDING", async () => {
+      const p = seedSynced(PaymentStatus.PENDING);
+      await expect(service.initializeThreeDs('customer-2', p.id)).rejects.toThrow(/do not own/);
+      const settled = seedSynced(PaymentStatus.COMPLETED);
+      await expect(service.initializeThreeDs('customer-1', settled.id)).rejects.toThrow(/already settled/);
+    });
+
+    it('a provider rejection at initialization surfaces as 400 and stores nothing', async () => {
+      const p = seedSynced(PaymentStatus.PENDING);
+      simulatedProvider.initialize3ds = jest.fn().mockResolvedValue({ succeeded: false, refusalReason: 'buyer missing phone' });
+      await expect(service.initializeThreeDs('customer-1', p.id)).rejects.toThrow(/buyer missing phone/);
+      expect((await payments.findById(p.id))?.providerPaymentId).toBeUndefined();
+    });
+
+    it('completeThreeDs settles through the provider outcome and publishes payment.completed', async () => {
+      const p = seedSynced(PaymentStatus.PENDING);
+      await payments.saveProviderInit(p.id, 'simulator', 'iyz-3ds-2');
+      simulatedProvider.complete3ds = jest.fn().mockResolvedValue({ succeeded: true, providerPaymentId: 'iyz-3ds-2' });
+
+      const result = await service.completeThreeDs(p.id);
+
+      expect(result.status).toBe(PaymentStatus.COMPLETED);
+      expect(simulatedProvider.complete3ds).toHaveBeenCalledWith({ paymentId: p.id, providerPaymentId: 'iyz-3ds-2' });
+      expect(publishedEventTypes()).toEqual([PaymentEventType.COMPLETED]);
+      expect(orderClient.updateOrderStatus).toHaveBeenCalledWith(p.orderId, 'CONFIRMED');
+    });
+
+    it('completeThreeDs is idempotent: a settled payment just returns its state', async () => {
+      const p = seedSynced(PaymentStatus.FAILED);
+      const fresh = jest.fn();
+      simulatedProvider.complete3ds = fresh;
+      await service.completeThreeDs(p.id);
+      expect(fresh).not.toHaveBeenCalled();
+    });
+
+    it('completeThreeDs without a 3DS session is a 409', async () => {
+      const p = seedSynced(PaymentStatus.PENDING);
+      await expect(service.completeThreeDs(p.id)).rejects.toThrow(/no 3D Secure session/);
+    });
+
+    it('a declined 3DS completion settles FAILED with the provider reason', async () => {
+      const p = seedSynced(PaymentStatus.PENDING);
+      await payments.saveProviderInit(p.id, 'simulator', 'iyz-3ds-3');
+      simulatedProvider.complete3ds = jest.fn().mockResolvedValue({ succeeded: false, refusalReason: 'Bank declined 3DS' });
+
+      const result = await service.completeThreeDs(p.id);
+      expect(result.status).toBe(PaymentStatus.FAILED);
+      expect(result.failureReason).toBe('Bank declined 3DS');
+    });
+
+    it('processWebhook rejects an unsigned or wrongly signed event with 401', async () => {
+      simulatedProvider.verifyWebhook = jest.fn().mockReturnValue(false);
+      await expect(
+        service.processWebhook({ iyziEventType: 'PAYMENT_SUCCESS', paymentId: 'iyz-3ds-1', paymentConversationId: 'pay-1', status: 'SUCCESS' }, 'bad'),
+      ).rejects.toThrow(/signature/);
+    });
+
+    it('processWebhook records each event once and completes a stale PROCESSING claim on SUCCESS', async () => {
+      simulatedProvider.verifyWebhook = jest.fn().mockReturnValue(true);
+      const p = payments.seed({ status: PaymentStatus.PENDING, publishedEventStatus: null, orderSyncedStatus: null });
+      await payments.saveProviderInit(p.id, 'simulator', 'iyz-3ds-4');
+      const row = payments.rows.get(p.id)!;
+      // sahte depo PENDING dışına yazmıyor: PROCESSING + eski iddiayı elle kur (webhook devralabilsin)
+      Object.assign(row, { status: PaymentStatus.PROCESSING, processingClaimedAt: new Date(Date.now() - 120_000), processingToken: 'stale' });
+      simulatedProvider.complete3ds = jest.fn().mockResolvedValue({ succeeded: true, providerPaymentId: 'iyz-3ds-4' });
+
+      const payload = { iyziEventType: 'PAYMENT_SUCCESS', paymentId: 'iyz-3ds-4', paymentConversationId: p.id, status: 'SUCCESS' };
+      const first = await service.processWebhook(payload, 'sig-1');
+      expect(first).toEqual({ firstTime: true, acted: true });
+      expect((await payments.findById(p.id))?.status).toBe(PaymentStatus.COMPLETED);
+
+      // Aynı olayın yeniden teslimi: kayıt çakışması → işlem yok, istismar edilemez
+      const second = await service.processWebhook(payload, 'sig-1');
+      expect(second).toEqual({ firstTime: false, acted: false });
+      expect(webhookEvents.record).toHaveBeenCalledTimes(2);
+      expect(simulatedProvider.complete3ds).toHaveBeenCalledTimes(1);
+    });
+
+    it('processWebhook leaves a fresh PROCESSING claim alone (the callback owns it)', async () => {
+      simulatedProvider.verifyWebhook = jest.fn().mockReturnValue(true);
+      const p = payments.seed({ status: PaymentStatus.PENDING, publishedEventStatus: null, orderSyncedStatus: null });
+      await payments.saveProviderInit(p.id, 'simulator', 'iyz-3ds-5');
+      const row = payments.rows.get(p.id)!;
+      Object.assign(row, { status: PaymentStatus.PROCESSING, processingClaimedAt: new Date(), processingToken: 'fresh' });
+
+      const fresh = jest.fn();
+      simulatedProvider.complete3ds = fresh;
+      const result = await service.processWebhook({ iyziEventType: 'PAYMENT_SUCCESS', paymentId: 'iyz-3ds-5', paymentConversationId: p.id, status: 'SUCCESS' }, 'sig-2');
+      expect(result).toEqual({ firstTime: true, acted: false });
+      expect(fresh).not.toHaveBeenCalled();
+    });
+
+    it('processWebhook ignores a webhook whose payment id does not match the conversation', async () => {
+      simulatedProvider.verifyWebhook = jest.fn().mockReturnValue(true);
+      const result = await service.processWebhook({ iyziEventType: 'PAYMENT_SUCCESS', paymentId: 'iyz-unknown', paymentConversationId: 'pay-1', status: 'SUCCESS' }, 'sig-3');
+      expect(result.firstTime).toBe(true);
+      expect(webhookEvents.markProcessed).toHaveBeenCalled();
+    });
   });
 
   describe('createPayment', () => {
@@ -479,6 +636,8 @@ describe('PaymentsService', () => {
         { paymentSuccessRate: 1, paymentTestHooks: false, processingTimeoutMs: 60_000, processingAbandonMs: 900_000 } as never,
         kafka as unknown as KafkaProducerService,
         simulatedProvider,
+        userClient as never,
+        webhookEvents as never,
       );
 
     it.each([false, true])('refuses simulateFailure: %s with 400 when PAYMENT_TEST_HOOKS is off, before touching the payment', async (simulateFailure) => {

@@ -362,6 +362,9 @@ services:
       SYSTEM_JWT_SECRET: ${SYSTEM_JWT_SECRET:-local-system-jwt-development-only}
       KAFKA_BROKER: kafka:29092
       ORDER_SERVICE_URL: http://order-service:3006
+      USER_SERVICE_URL: http://user-service:3002
+      # Faz 2.3: 3DS callback URL base — gateway ön ekiyle, müşteri tarayıcısının gördüğü biçimde.
+      PAYMENT_PUBLIC_BASE_URL: http://localhost:8080/api
       # #201: the Integration job and seeds force payment outcomes with simulateFailure.
       # Only the test and E2E stacks turn the hook on; everywhere else it is a 400.
       PAYMENT_TEST_HOOKS: 'true'

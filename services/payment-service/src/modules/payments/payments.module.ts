@@ -2,11 +2,15 @@ import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { Payment } from '../../entities/payment.entity';
+import { PaymentWebhookEvent } from '../../entities/payment-webhook-event.entity';
 import { Refund } from '../../entities/refund.entity';
 import { RefundWorkerService } from '../../services/refund-worker.service';
 import { PaymentsRepository } from '../../repositories/payments.repository';
+import { PaymentWebhookEventsRepository } from '../../repositories/payment-webhook-events.repository';
+import { UserServiceClient } from '../../common/user-service.client';
 import { PaymentsService } from '../../services/payments.service';
 import { PaymentsController } from '../../controllers/payments.controller';
+import { ThreeDsController } from '../../controllers/three-ds.controller';
 import { OrderServiceClient } from '../../common/order-service.client';
 import { SystemTokenService } from '../../common/system-token.service';
 import { APP_CONFIG, AppConfig } from '../../config/app-config';
@@ -16,17 +20,19 @@ import { IyzipicoProvider } from '../../providers/iyzipico.provider';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Payment, Refund]),
+    TypeOrmModule.forFeature([Payment, Refund, PaymentWebhookEvent]),
     JwtModule.registerAsync({
       useFactory: (config: AppConfig) => ({ secret: config.jwtSecret }),
       inject: [APP_CONFIG],
     }),
   ],
-  controllers: [PaymentsController],
+  controllers: [PaymentsController, ThreeDsController],
   providers: [
     PaymentsService,
     RefundWorkerService,
     PaymentsRepository,
+    PaymentWebhookEventsRepository,
+    UserServiceClient,
     OrderServiceClient,
     SystemTokenService,
     {

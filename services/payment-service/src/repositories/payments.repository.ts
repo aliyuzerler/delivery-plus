@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, Repository } from 'typeorm';
+import { In, QueryDeepPartialEntity, Repository } from 'typeorm';
 import { randomUUID } from 'crypto';
 import { PaymentStatus, CURRENCY } from '@food-delivery/shared';
 import { ACTIVE_PAYMENT_STATUSES, Payment } from '../entities/payment.entity';
@@ -57,7 +57,7 @@ export class PaymentsRepository {
     to: PaymentStatus,
     failureReason?: string,
   ): Promise<boolean> {
-    const changes: Partial<Payment> = { status: to };
+    const changes: QueryDeepPartialEntity<Payment> = { status: to };
     if (failureReason !== undefined) changes.failureReason = failureReason;
     const result = await this.repo.update({ id, status: from }, changes);
     return (result.affected ?? 0) === 1;
@@ -98,10 +98,32 @@ export class PaymentsRepository {
    * whose claim was taken over writes nothing. Clears the claim token.
    */
   async settleProcessing(id: string, token: string, to: PaymentStatus, failureReason?: string): Promise<boolean> {
-    const changes: Partial<Payment> = { status: to, processingToken: null };
+    const changes: QueryDeepPartialEntity<Payment> = { status: to, processingToken: null };
     if (failureReason !== undefined) changes.failureReason = failureReason;
     const result = await this.repo.update({ id, status: PaymentStatus.PROCESSING, processingToken: token }, changes);
     return (result.affected ?? 0) === 1;
+  }
+
+  /**
+   * Faz 2.3 (#223): records the PSP's payment id on a still-PENDING payment. Atomic on PENDING, so
+   * a second initialize (customer retried) cannot race a callback that is already completing it.
+   */
+  async saveProviderInit(id: string, provider: string, providerPaymentId: string, providerData?: Record<string, unknown>): Promise<boolean> {
+    // jsonb alanlar QueryDeepPartialEntity ile Record tipini kabul etmediğinden yazma noktasında
+    // bilinçli dönüşüm; okuma tarafı Record olarak tip güvenli kalıyor.
+    const changes = { provider, providerPaymentId, ...(providerData ? { providerData } : {}) } as unknown as QueryDeepPartialEntity<Payment>;
+    const result = await this.repo.update({ id, status: PaymentStatus.PENDING }, changes);
+    return (result.affected ?? 0) === 1;
+  }
+
+  /** Faz 2.3: reconciliation data of a settled charge (best-effort; failures are logged, not fatal). */
+  async updateProviderData(id: string, providerData: Record<string, unknown>): Promise<void> {
+    await this.repo.update({ id }, { providerData } as unknown as QueryDeepPartialEntity<Payment>);
+  }
+
+  /** Faz 2.3: the payment a PSP callback/webhook refers to, by the PSP's own payment id. */
+  findByProviderPaymentId(providerPaymentId: string): Promise<Payment | null> {
+    return this.repo.findOne({ where: { providerPaymentId } });
   }
 
   /** #18: PROCESSING payments whose claim is older than `olderThanMs` (or unrecorded), oldest first. */

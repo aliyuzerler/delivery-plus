@@ -27,6 +27,10 @@ export class UserProfile {
   @Column({ nullable: true })
   address?: string;
 
+  /** Faz 2.3 (ADR-003): the PSP's buyer record requires a city; collected at checkout. */
+  @Column({ type: 'varchar', length: 120, nullable: true })
+  city?: string;
+
   @Column({ type: 'text', nullable: true })
   avatarUrl?: string;
 

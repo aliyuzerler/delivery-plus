@@ -53,6 +53,22 @@ export class Payment {
   @Column({ nullable: true })
   failureReason?: string;
 
+  /**
+   * Faz 2.3 (ADR-003 / #223): who moved the money ('simulator' in test/dev, 'iyzico' in
+   * production). Null while the platform has not reached the provider yet.
+   */
+  @Column({ type: 'varchar', length: 20, nullable: true })
+  provider?: string | null;
+
+  /** The PSP's payment id (iyzipico `paymentId`, from 3dsecure/initialize); null until initialized. */
+  @Index()
+  @Column({ type: 'varchar', length: 64, nullable: true })
+  providerPaymentId?: string | null;
+
+  /** Reconciliation data from the charge (e.g. iyzipico `itemTransactions`, for item refunds). */
+  @Column({ type: 'jsonb', nullable: true })
+  providerData?: Record<string, unknown> | null;
+
   /** Client-supplied `Idempotency-Key` used to create this payment (scoped per customer). */
   @Column({ type: 'varchar', length: 255, nullable: true })
   idempotencyKey?: string | null;
