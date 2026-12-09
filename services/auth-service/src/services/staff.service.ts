@@ -32,6 +32,19 @@ export interface InvitationView {
   email: string;
   permissions: StaffPermission[];
   expiresAt: Date;
+  /** #216, Faz 3.5: the panel shows a copyable link too — the email still carries it, but the
+   * inviter can hand it over in person when the mailbox is slow or wrong. */
+  invitationLink: string;
+}
+
+/** #216, Faz 3.5: one still-waiting invitation in the staff screen's pending list. */
+export interface PendingInvitationView {
+  id: string;
+  email: string;
+  permissions: StaffPermission[];
+  invitedBy: string;
+  createdAt: Date;
+  expiresAt: Date;
 }
 
 /**
@@ -56,6 +69,20 @@ export class StaffService {
 
   list(): Promise<StaffMember[]> {
     return this.staff.list();
+  }
+
+  /** #216, Faz 3.5: the pending list for the staff screen — not accepted, not expired. */
+  listInvitations(): Promise<{ items: PendingInvitationView[] }> {
+    return this.staff.findPendingInvitations().then((rows) => ({
+      items: rows.map((row) => ({
+        id: row.id,
+        email: row.email,
+        permissions: row.permissions as StaffPermission[],
+        invitedBy: row.invitedBy,
+        createdAt: row.createdAt,
+        expiresAt: row.expiresAt,
+      })),
+    }));
   }
 
   async invite(actor: AuditActor, email: string, permissions: StaffPermission[], reason: string, locale: EmailLocale, correlationId: string): Promise<InvitationView> {
@@ -88,7 +115,7 @@ export class StaffService {
     const link = `${this.config.adminAppUrl}/accept-invitation?token=${encodeURIComponent(token)}`;
     await this.emailSender.send(buildStaffInvitationEmail(email, link, locale, this.config.staffInvitationTtlHours), { correlationId });
     this.logger.log(`staff.invited invitation=${invitation.id} by=${actor.id}`);
-    return { id: invitation.id, email: invitation.email, permissions: invitation.permissions, expiresAt: invitation.expiresAt };
+    return { id: invitation.id, email: invitation.email, permissions: invitation.permissions, expiresAt: invitation.expiresAt, invitationLink: link };
   }
 
   /** The invitee sets a password; the account is staff (ADMIN) with exactly the invited permissions. */

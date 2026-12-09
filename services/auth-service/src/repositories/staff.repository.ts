@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { EntityManager, Repository } from 'typeorm';
+import { EntityManager, IsNull, MoreThan, Repository } from 'typeorm';
 import { StaffPermission as Permission, UserRole } from '@food-delivery/shared';
 import { Credential } from '../entities/credential.entity';
 import { StaffInvitation } from '../entities/staff-invitation.entity';
@@ -27,6 +27,14 @@ export class StaffRepository {
 
   transaction<T>(work: (manager: EntityManager) => Promise<T>): Promise<T> {
     return this.credentials.manager.transaction(work);
+  }
+
+  /** #216: invitations still waiting — not accepted, not expired; the staff screen's pending list. */
+  findPendingInvitations(): Promise<StaffInvitation[]> {
+    return this.invitations.find({
+      where: { acceptedAt: IsNull(), expiresAt: MoreThan(new Date()) },
+      order: { createdAt: 'DESC' },
+    });
   }
 
   /** Taken first in every staff change, so two changes can't both pass a "not the last one" check. */

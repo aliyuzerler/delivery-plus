@@ -8,10 +8,21 @@ import { AdminAccountsController } from './admin-accounts.controller';
 
 describe('AdminStaffController (#216)', () => {
   it('needs staff.manage on every route', () => {
-    for (const route of ['list', 'templates', 'invite', 'setPermissions', 'disable', 'enable'] as const) {
+    for (const route of ['list', 'templates', 'invite', 'listInvitations', 'setPermissions', 'disable', 'enable'] as const) {
       expect(new Reflector().get(PERMISSIONS_KEY, AdminStaffController.prototype[route])).toEqual(['staff.manage']);
     }
     expect(Reflect.getMetadata('__guards__', AdminStaffController)).toContain(PermissionsGuard);
+  });
+
+  it('lists pending invitations and invites with a copyable link (Faz 3.5)', async () => {
+    const staff = { listInvitations: jest.fn(), invite: jest.fn() };
+    const controller = new AdminStaffController(staff as never);
+    const pending = { items: [{ id: 'inv-1', email: 'a@b.test', permissions: ['support.read'], invitedBy: 'u1', createdAt: new Date(), expiresAt: new Date() }] };
+    staff.listInvitations.mockResolvedValueOnce(pending);
+    await expect(controller.listInvitations()).resolves.toBe(pending);
+
+    await controller.invite({ email: 'a@b.test', permissions: ['support.read'], reason: 'yeni destekçi' } as never, { sub: 'u1' } as never, 'tr', undefined);
+    expect(staff.invite).toHaveBeenCalledWith({ id: 'u1', email: null }, 'a@b.test', ['support.read'], 'yeni destekçi', 'tr', expect.any(String));
   });
 
   it('needs users.manage on the account actions (#215)', () => {

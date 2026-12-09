@@ -39,6 +39,13 @@ export class AdminStaffController {
     return STAFF_ROLE_TEMPLATES;
   }
 
+  @Get('invitations')
+  @RequirePermissions('staff.manage')
+  @ApiOperation({ summary: 'Invitations still waiting — not accepted, not expired (staff.manage)' })
+  listInvitations() {
+    return this.staff.listInvitations();
+  }
+
   @Post('invitations')
   @RequirePermissions('staff.manage')
   @ApiOperation({ summary: 'Invite someone by email with a set of permissions; the link works once, 48 h (staff.manage)' })

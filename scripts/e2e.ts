@@ -473,6 +473,15 @@ async function assertStaffInvitation() {
     (await axios.post(`${API_URL}/api/admin/auth/staff/invitations`, { email, permissions: ['support.read', 'ops.read'], reason: 'E2E: new support agent' }, admin)).data,
     'The invitation',
   );
+  // Faz 3.5: pending listesi — davet burada görünür, kabulden sonra kaybolur; link de yanıtta.
+  const pendingAfterInvite = matchesAdminContract(
+    'StaffPendingInvitationsResponse',
+    (await axios.get(`${API_URL}/api/admin/auth/staff/invitations`, admin)).data,
+    'The pending invitations',
+  );
+  const pendingHasInvite = pendingAfterInvite.items.some((row: { id: string }) => row.id === invitation.id);
+  const linkInResponse = typeof invitation.invitationLink === 'string' && invitation.invitationLink.includes('/accept-invitation?token=');
+
   const redis = new Redis(REDIS_URL, { lazyConnect: true, maxRetriesPerRequest: 2 });
   await redis.connect();
   const mail = JSON.parse((await redis.get(`test:email:${email}`).finally(() => redis.disconnect())) ?? '{}') as { text?: string };
@@ -484,6 +493,9 @@ async function assertStaffInvitation() {
   const password = 'E2E-staff-passw0rd!';
   await axios.post(`${API_URL}/api/auth/staff/accept-invitation`, { token, password, fullName: 'E2E Staff', phone: '05321234567' });
   const reused = await outcomeOf(axios.post(`${API_URL}/api/auth/staff/accept-invitation`, { token, password, fullName: 'E2E Staff', phone: '05321234567' }));
+  const pendingAfterAccept = (await axios.get(`${API_URL}/api/admin/auth/staff/invitations`, admin)).data;
+  const pendingStillThere = pendingAfterAccept.items.some((row: { id: string }) => row.id === invitation.id);
+
   const login = (await axios.post(`${API_URL}/api/auth/login`, { email, password, appId: 'admin' })).data;
   const claims = claimsOf(login.accessToken);
   const forbidden = await outcomeOf(axios.get(`${API_URL}/api/admin/audit`, bearer(login.accessToken)));
@@ -499,6 +511,9 @@ async function assertStaffInvitation() {
 
   const got = {
     invited: invitation.permissions.join(','),
+    pendingHasInvite,
+    pendingStillThere,
+    linkInResponse,
     tooShort: tooShort.status,
     role: claims.role,
     perms: (claims.perms ?? []).join(','),
@@ -509,6 +524,9 @@ async function assertStaffInvitation() {
   };
   const want = {
     invited: 'ops.read,support.read',
+    pendingHasInvite: true,
+    pendingStillThere: false,
+    linkInResponse: true,
     tooShort: 400,
     role: 'ADMIN',
     perms: 'ops.read,support.read',

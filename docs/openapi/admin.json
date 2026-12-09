@@ -2537,6 +2537,29 @@
           }
         },
         "x-audit-action": "staff.invite"
+      },
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "List pending staff invitations (staff.manage)",
+        "responses": {
+          "200": {
+            "description": "Invitations still waiting",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffPendingInvitationsResponse"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/admin/auth/staff/{id}/permissions": {
@@ -4356,7 +4379,8 @@
           "id",
           "email",
           "permissions",
-          "expiresAt"
+          "expiresAt",
+          "invitationLink"
         ],
         "properties": {
           "id": {
@@ -4387,6 +4411,10 @@
           "expiresAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "invitationLink": {
+            "type": "string",
+            "description": "The single-use accept link, also in the email; shown to staff.manage holders only (#216, Faz 3.5)."
           }
         },
         "additionalProperties": false
@@ -4487,6 +4515,59 @@
           }
         },
         "additionalProperties": false
+      },
+      "StaffPendingInvitation": {
+        "type": "object",
+        "description": "An invitation still waiting — not accepted, not expired (#216, Faz 3.5).",
+        "required": [
+          "id",
+          "email",
+          "permissions",
+          "invitedBy",
+          "createdAt",
+          "expiresAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string"
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "invitedBy": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "StaffPendingInvitationsResponse": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StaffPendingInvitation"
+            }
+          }
+        }
       }
     }
   }
