@@ -82,6 +82,40 @@ export class OrdersRepository {
   }
 
   /**
+   * Faz 3.3 / #307): one restaurant's per-Istanbul-day counts for the staff stats view. Revenue is
+   * the DELIVERED orders' total amounts on the ORDER's day (order-day based, labeled as such).
+   */
+  async findRestaurantDailyStats(restaurantId: string, fromIso: string): Promise<{ date: string; orders: number; delivered: number; cancelled: number; revenue: string }[]> {
+    return (await this.repo.query(
+      `SELECT to_char(("o"."createdAt" AT TIME ZONE 'Europe/Istanbul')::date, 'YYYY-MM-DD') AS "date",
+              count(*)::int AS "orders",
+              count(*) FILTER (WHERE "o"."status" = 'DELIVERED')::int AS "delivered",
+              count(*) FILTER (WHERE "o"."status" = 'CANCELLED')::int AS "cancelled",
+              COALESCE(sum("o"."totalAmount") FILTER (WHERE "o"."status" = 'DELIVERED'), 0)::text AS "revenue"
+        FROM "orders" "o"
+        WHERE "o"."restaurantId" = $1 AND "o"."createdAt" >= $2::timestamptz
+        GROUP BY 1 ORDER BY 1`,
+      [restaurantId, fromIso],
+    )) as { date: string; orders: number; delivered: number; cancelled: number; revenue: string }[];
+  }
+
+  /** #307: average CONFIRMED → READY_FOR_PICKUP seconds over the window, from the status timeline (#217). */
+  async findRestaurantAvgPrepSeconds(restaurantId: string, fromIso: string): Promise<number | null> {
+    const [row] = (await this.repo.query(
+      `SELECT AVG(EXTRACT(EPOCH FROM (ready."createdAt" - confirmed."createdAt")))::float AS "avgSeconds"
+        FROM "order_status_history" ready
+        JOIN "order_status_history" confirmed
+          ON confirmed."orderId" = ready."orderId" AND confirmed."toStatus" = 'CONFIRMED'
+        JOIN "orders" "o" ON "o"."id" = ready."orderId"
+        WHERE ready."toStatus" = 'READY_FOR_PICKUP'
+          AND "o"."restaurantId" = $1
+          AND ready."createdAt" >= $2::timestamptz`,
+      [restaurantId, fromIso],
+    )) as { avgSeconds: number | null }[];
+    return row?.avgSeconds ?? null;
+  }
+
+  /**
    * Faz 3.2 (#218): orders sitting in the kitchen — PREPARING or READY_FOR_PICKUP — whose last
    * change is older than `olderThan`. The ops board's "stuck in the kitchen" queue: the restaurant
    * may be slow, or the food is ready and no courier has claimed it yet.

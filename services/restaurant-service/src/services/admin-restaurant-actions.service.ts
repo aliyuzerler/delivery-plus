@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { EntityManager } from 'typeorm';
 import { AdminAudit, AppError, AuditActor, NotFoundError } from '@food-delivery/shared';
 import { RestaurantsRepository } from '../repositories/restaurants.repository';
+import { Restaurant } from '../entities/restaurant.entity';
 import { OutboxRelayService } from '../common/outbox.module';
 import { RestaurantsService, StaffRestaurantApplicationDto } from './restaurants.service';
 import { AdminReviewRestaurantDto } from '../dto/admin-restaurant-actions.dto';
@@ -84,6 +85,39 @@ export class AdminRestaurantActionsService {
   /** Any status → SUSPENDED; the restaurant disappears from customers at once (#215 owner decision). */
   suspend(actor: AuditActor, id: string, reason: string): Promise<RestaurantActionResult> {
     return this.act(actor, id, reason, 'restaurant.suspend', 'restaurant.suspended', (manager) => this.restaurants.suspend(manager, id));
+  }
+
+  /**
+   * Faz 3.3 / #307: staff sets or clears the delivery radius on the owner's behalf (ops.act) —
+   * the same 0.01–50 km rule the owner's own endpoint applies. Audited in the change's
+   * transaction; the owner is not notified in-app yet (no message key for it — see the ROADMAP).
+   */
+  async setDeliveryRadiusForStaff(
+    actor: AuditActor,
+    id: string,
+    deliveryRadiusKm: number | null,
+    reason: string,
+  ): Promise<{ restaurantId: string; deliveryRadiusKm: number | null }> {
+    const restaurant = await this.restaurants.findById(id);
+    if (!restaurant) throw new NotFoundError(`Restaurant ${id} not found`);
+    const before = restaurant.deliveryRadiusKm === null || restaurant.deliveryRadiusKm === undefined ? null : Number(restaurant.deliveryRadiusKm);
+    await this.restaurants.transaction(async (manager) => {
+      await manager.update(Restaurant, id, { deliveryRadiusKm: deliveryRadiusKm === null ? null : String(deliveryRadiusKm) });
+      await AdminAudit.record(manager, {
+        actor,
+        permission: 'ops.act',
+        action: 'restaurant.delivery_radius',
+        targetType: 'RESTAURANT',
+        targetId: id,
+        reason,
+        before: { deliveryRadiusKm: before },
+        after: { deliveryRadiusKm },
+        service: SERVICE,
+      });
+    });
+    await this.restaurantsService.forget(id);
+    this.outbox.kick();
+    return { restaurantId: id, deliveryRadiusKm };
   }
 
   /** SUSPENDED → CLOSED; the owner opens it when ready. */

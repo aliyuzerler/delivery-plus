@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { BadRequestError, ConflictError, NotFoundError, CacheService, S3StorageService } from '@food-delivery/shared';
+import { DataSource } from 'typeorm';
+import { AdminAudit, AuditActor, BadRequestError, ConflictError, NotFoundError, CacheService, S3StorageService } from '@food-delivery/shared';
 import { ReorderCategoriesDto, UpdateCategoryDto } from '../dto/manage-categories.dto';
 import { CategoriesRepository } from '../repositories/categories.repository';
 import { MenuItemsRepository } from '../repositories/menu-items.repository';
@@ -12,6 +13,7 @@ import { Category } from '../entities/category.entity';
 import { MenuItem } from '../entities/menu-item.entity';
 import { MenuItemImage } from '../entities/menu-item-image.entity';
 import { MenuItemImagesRepository } from '../repositories/menu-item-images.repository';
+import { OutboxRelayService } from '../common/outbox.module';
 
 /** An item as menus return it (#149): its ordered images, the first mirrored into imageUrl. */
 export type MenuItemWithImages = MenuItem & { images: Pick<MenuItemImage, 'id' | 'url' | 'position'>[] };
@@ -34,6 +36,8 @@ export class MenuService {
     private readonly cache: CacheService,
     private readonly storage: S3StorageService,
     private readonly images: MenuItemImagesRepository,
+    private readonly dataSource: DataSource,
+    private readonly outbox: OutboxRelayService,
   ) {}
 
   async createCategory(requesterId: string, dto: CreateCategoryDto): Promise<Category> {
@@ -152,6 +156,37 @@ export class MenuService {
     const updated = await this.menuItems.update(id, { available: dto.available });
     await this.cache.del(`menu:${item.restaurantId}`);
     await this.cache.del(`menuitem:${id}`);
+    return updated as MenuItem;
+  }
+
+  /**
+   * Faz 3.3 / #307: staff flips an item's availability — the operations lever when a restaurant
+   * cannot answer (closed kitchen, sold out, app down). Audited through the outbox like every admin
+   * mutation; the owner is not notified in-app yet (that needs a notification message key — see
+   * the ROADMAP), so the audit trail is the record today.
+   */
+  async updateAvailabilityForStaff(
+    actor: AuditActor,
+    id: string,
+    dto: { available: boolean; reason: string },
+  ): Promise<MenuItem> {
+    const item = await this.getItem(id);
+    this.assertNotArchived(item);
+    const updated = await this.menuItems.update(id, { available: dto.available });
+    await this.cache.del(`menu:${item.restaurantId}`);
+    await this.cache.del(`menuitem:${id}`);
+    await AdminAudit.record(this.dataSource.manager, {
+      actor,
+      permission: 'ops.act',
+      action: 'menu_item.availability',
+      targetType: 'MENU_ITEM',
+      targetId: id,
+      reason: dto.reason,
+      before: { available: item.available },
+      after: { available: dto.available },
+      service: 'menu-service',
+    });
+    this.outbox.kick();
     return updated as MenuItem;
   }
 

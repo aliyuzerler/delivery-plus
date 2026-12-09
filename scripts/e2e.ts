@@ -1501,6 +1501,61 @@ async function runE2E() {
     }
     console.log(`Restaurant ops: rejected with a reason (customer notified), late reject 409, today: ${summary154.orders} orders, TRY ${summary154.revenue}`);
 
+    // ── Faz 3.3 / #307: restoran yönetimi — istatistik, yarıçap, menü gezgini ──
+    {
+      const adminAuth = { headers: { Authorization: `Bearer ${(await axios.post(`${API_URL}/api/auth/login`, { email: ADMIN_EMAIL, password: ADMIN_PASSWORD })).data.accessToken}` } };
+
+      // İstatistik: akışın restoranı bugün sipariş gördü; 7 günlük görünüm dolu gelmeli.
+      const stats = (await axios.get(`${API_URL}/api/admin/orders/restaurant-stats/${restaurantId}`, adminAuth)).data;
+      const today = new Date().toISOString().slice(0, 10);
+      const statsOk =
+        stats.restaurantId === restaurantId &&
+        stats.windowDays === 7 &&
+        stats.currency === 'TRY' &&
+        Array.isArray(stats.days) &&
+        stats.days.some((day: { date: string; orders: number; revenue: string }) => day.date === today && day.orders > 0 && parseFloat(day.revenue) >= 0) &&
+        typeof stats.avgPrepSeconds === 'number' &&
+        stats.avgPrepSeconds >= 0;
+
+      // Yarıçap: set → doğrula → temizle; kural dışı değer 400.
+      const radiusSet = (await axios.patch(`${API_URL}/api/admin/restaurants/${restaurantId}/delivery-radius`, { deliveryRadiusKm: 4.5, reason: 'e2e: daralt' }, adminAuth)).data;
+      const radiusCleared = (await axios.patch(`${API_URL}/api/admin/restaurants/${restaurantId}/delivery-radius`, { deliveryRadiusKm: null, reason: 'e2e: varsayılan' }, adminAuth)).data;
+      const radiusTooBig = await statusOf(axios.patch(`${API_URL}/api/admin/restaurants/${restaurantId}/delivery-radius`, { deliveryRadiusKm: 60, reason: 'e2e: çok büyük' }, adminAuth));
+      const radiusOk = radiusSet.deliveryRadiusKm === 4.5 && radiusCleared.deliveryRadiusKm === null && radiusTooBig === 400;
+
+      // Menü gezgini: okuma + stokta/dışı kolu (geri açarak temizle) + müşteri 403'leri.
+      const menu = (await axios.get(`${API_URL}/api/admin/menu/restaurants/${restaurantId}/menu`, adminAuth)).data;
+      const firstItem = menu.items?.[0];
+      const soldOut = firstItem
+        ? (await axios.patch(`${API_URL}/api/admin/menu/menu-items/${firstItem.id}/availability`, { available: false, reason: 'e2e: tükendi' }, adminAuth)).data
+        : null;
+      const restored = soldOut
+        ? (await axios.patch(`${API_URL}/api/admin/menu/menu-items/${firstItem.id}/availability`, { available: true, reason: 'e2e: geri aç' }, adminAuth)).data
+        : null;
+      const menuForCustomer = await statusOf(axios.get(`${API_URL}/api/admin/menu/restaurants/${restaurantId}/menu`, customerAuth));
+      const toggleForCustomer = await statusOf(
+        axios.patch(`${API_URL}/api/admin/menu/menu-items/${firstItem.id}/availability`, { available: false, reason: 'e2e' }, customerAuth),
+      );
+      const statsForCustomer = await statusOf(axios.get(`${API_URL}/api/admin/orders/restaurant-stats/${restaurantId}`, customerAuth));
+      const radiusForOwner = await statusOf(
+        axios.patch(`${API_URL}/api/admin/restaurants/${restaurantId}/delivery-radius`, { deliveryRadiusKm: 4.5, reason: 'e2e' }, ownerAuth),
+      );
+      const menuOk =
+        menu.categories?.length > 0 &&
+        Boolean(firstItem) &&
+        soldOut?.available === false &&
+        restored?.available === true &&
+        menuForCustomer === 403 &&
+        toggleForCustomer === 403 &&
+        statsForCustomer === 403 &&
+        radiusForOwner === 403;
+
+      if (!statsOk || !radiusOk || !menuOk) {
+        throw new Error(`Restaurant management (#307): ${JSON.stringify({ statsOk, radiusOk, menuOk, days: stats.days?.length, avgPrep: stats.avgPrepSeconds })}`);
+      }
+      console.log(`Restaurant management (#307): 7-day stats (${stats.days.length} day rows, avg prep ${Math.round(stats.avgPrepSeconds)}s), radius set/clear + 400, menu browser ${menu.items.length} items, staff-only 403s`);
+    }
+
     // Cancellations and refunds (#53/#56, docs/business/cancellation-and-refunds.md).
     // Checkout is limited to 5 orders a minute per customer, and this script has just placed several:
     // clear the counters (test Redis only) rather than slow the run down.

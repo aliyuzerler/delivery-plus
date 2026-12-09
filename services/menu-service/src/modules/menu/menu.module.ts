@@ -10,6 +10,7 @@ import { MenuItemsRepository } from '../../repositories/menu-items.repository';
 import { RestaurantServiceClient } from '../../common/restaurant-service.client';
 import { MenuService } from '../../services/menu.service';
 import { MenuController } from '../../controllers/menu.controller';
+import { AdminMenuController } from '../../controllers/admin-menu.controller';
 import { APP_CONFIG, AppConfig } from '../../config/app-config';
 import { S3StorageService } from '@food-delivery/shared';
 
@@ -21,7 +22,7 @@ import { S3StorageService } from '@food-delivery/shared';
       inject: [APP_CONFIG],
     }),
   ],
-  controllers: [MenuController],
+  controllers: [MenuController, AdminMenuController],
   providers: [
     MenuItemImagesRepository,MenuService, CategoriesRepository, MenuItemsRepository, RestaurantServiceClient, S3StorageService],
 })

@@ -6,12 +6,29 @@ import { AdminOrdersController } from './admin-orders.controller';
 import { AdminListOrdersQueryDto } from '../dto/admin-list-orders-query.dto';
 import { OrdersRepository } from '../repositories/orders.repository';
 
-const ordersServiceMock = { listForAdmin: jest.fn() } as unknown as { listForAdmin: jest.Mock };
+const ordersServiceMock = { listForAdmin: jest.fn(), restaurantStatsForStaff: jest.fn() } as unknown as {
+  listForAdmin: jest.Mock;
+  restaurantStatsForStaff: jest.Mock;
+};
 
 describe('AdminOrdersController (#212)', () => {
   it('requires support.read on the list route', () => {
     const required = new Reflector().get<string[]>(PERMISSIONS_KEY, AdminOrdersController.prototype.list);
     expect(required).toEqual(['support.read']);
+  });
+
+  it('requires support.read on the restaurant stats route too (#307)', () => {
+    const required = new Reflector().get<string[]>(PERMISSIONS_KEY, AdminOrdersController.prototype.restaurantStats);
+    expect(required).toEqual(['support.read']);
+  });
+
+  it('delegates the restaurant stats to the service (#307)', async () => {
+    const controller = new AdminOrdersController(ordersServiceMock as never);
+    const stats = { restaurantId: 'r1', windowDays: 7, currency: 'TRY', days: [], avgPrepSeconds: null };
+    ordersServiceMock.restaurantStatsForStaff.mockResolvedValueOnce(stats);
+
+    await expect(controller.restaurantStats('r1')).resolves.toBe(stats);
+    expect(ordersServiceMock.restaurantStatsForStaff).toHaveBeenCalledWith('r1');
   });
 
   it('returns a PaginatedResult from the service', async () => {

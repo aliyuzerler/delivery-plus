@@ -1,4 +1,4 @@
-import { Controller, Get, Query, UseGuards } from '@nestjs/common';
+import { Controller, Get, Query, UseGuards, ParseUUIDPipe, Param } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard, PermissionsGuard, RateLimitGuard, RequirePermissions } from '@food-delivery/shared';
 import { OrdersService } from '../services/orders.service';
@@ -25,5 +25,20 @@ export class AdminOrdersController {
   })
   list(@Query() query: AdminListOrdersQueryDto) {
     return this.ordersService.listForAdmin(query);
+  }
+
+  /**
+   * Faz 3.3 / #307: one restaurant's stats for the staff detail view — last 7 Istanbul days of
+   * orders/delivered/cancelled/revenue (order-day based) and the average CONFIRMED →
+   * READY_FOR_PICKUP prep seconds from the status timeline.
+   */
+  @Get('restaurant-stats/:restaurantId')
+  @RequirePermissions('support.read')
+  @ApiOperation({
+    summary: "One restaurant's 7-day stats (support.read)",
+    description: 'Per Istanbul day: orders, delivered, cancelled and the DELIVERED revenue on the order day (labeled order-day based). Plus the average CONFIRMED → READY_FOR_PICKUP seconds over the window.',
+  })
+  restaurantStats(@Param('restaurantId', ParseUUIDPipe) restaurantId: string) {
+    return this.ordersService.restaurantStatsForStaff(restaurantId);
   }
 }

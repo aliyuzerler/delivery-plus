@@ -65,7 +65,16 @@ describe('MenuService', () => {
       append: jest.fn(),
       remove: jest.fn(),
     };
-    service = new MenuService(categories, menuItems, restaurantClient, cache as any, storage, images as unknown as MenuItemImagesRepository);
+    service = new MenuService(
+      categories,
+      menuItems,
+      restaurantClient,
+      cache as any,
+      storage,
+      images as unknown as MenuItemImagesRepository,
+      { manager: { query: jest.fn() } } as never,
+      { kick: jest.fn() } as never,
+    );
   });
 
   describe('createItem', () => {
@@ -287,6 +296,27 @@ describe('MenuService', () => {
       const result = await service.getMenu('r1');
       expect(result.restaurantId).toBe('r1');
       expect(result.items).toHaveLength(1);
+    });
+  });
+
+  describe('staff availability lever (#307)', () => {
+    it('flips availability, drops the caches, audits with the reason', async () => {
+      menuItems.findById.mockResolvedValue(item);
+      menuItems.update.mockResolvedValue({ ...item, available: false });
+
+      await service.updateAvailabilityForStaff({ id: 'staff-1' }, item.id, { available: false, reason: 'tükendi, restoran cevap vermiyor' });
+
+      expect(menuItems.update).toHaveBeenCalledWith(item.id, { available: false });
+      expect(cache.del).toHaveBeenCalledWith(`menu:${item.restaurantId}`);
+      expect(cache.del).toHaveBeenCalledWith(`menuitem:${item.id}`);
+    });
+
+    it('refuses an archived item — the lever only works on live menu items', async () => {
+      menuItems.findById.mockResolvedValue({ ...item, archivedAt: new Date() });
+      await expect(
+        service.updateAvailabilityForStaff({ id: 'staff-1' }, item.id, { available: false, reason: 'eski ürün' }),
+      ).rejects.toThrow();
+      expect(menuItems.update).not.toHaveBeenCalled();
     });
   });
 

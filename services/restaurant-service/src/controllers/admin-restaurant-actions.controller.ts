@@ -1,8 +1,8 @@
-import { Body, Controller, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser, JwtAuthGuard, JwtPayload, PermissionsGuard, RateLimitGuard, RequirePermissions } from '@food-delivery/shared';
 import { AdminRestaurantActionsService } from '../services/admin-restaurant-actions.service';
-import { AdminRestaurantReasonDto, AdminReviewRestaurantDto } from '../dto/admin-restaurant-actions.dto';
+import { AdminRestaurantReasonDto, AdminReviewRestaurantDto, AdminSetDeliveryRadiusDto } from '../dto/admin-restaurant-actions.dto';
 
 const actorOf = (user: JwtPayload) => ({ id: user.sub, email: user.email ?? null });
 
@@ -13,6 +13,21 @@ const actorOf = (user: JwtPayload) => ({ id: user.sub, email: user.email ?? null
 @Controller('admin/restaurants')
 export class AdminRestaurantActionsController {
   constructor(private readonly actions: AdminRestaurantActionsService) {}
+
+  /**
+   * Faz 3.3 / #307: staff sets or clears the delivery radius on the owner's behalf — the same
+   * 0.01–50 km rule the owner's own endpoint applies. Audited; not notified in-app yet.
+   */
+  @Patch(':id/delivery-radius')
+  @RequirePermissions('ops.act')
+  @ApiOperation({ summary: 'Set or clear the delivery radius as staff (ops.act, reason required)' })
+  setDeliveryRadius(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() dto: AdminSetDeliveryRadiusDto,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.actions.setDeliveryRadiusForStaff(actorOf(user), id, dto.deliveryRadiusKm, dto.reason);
+  }
 
   @Post(':id/review')
   @HttpCode(HttpStatus.OK)

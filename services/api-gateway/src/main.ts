@@ -24,6 +24,7 @@ export const PROXIES = {
   '/api/admin/users': process.env.USER_SERVICE_URL || 'http://localhost:3002',
   '/api/admin/restaurants': process.env.RESTAURANT_SERVICE_URL || 'http://localhost:3003',
   '/api/admin/menus': process.env.MENU_SERVICE_URL || 'http://localhost:3004',
+  '/api/admin/menu': process.env.MENU_SERVICE_URL || 'http://localhost:3004',
   '/api/admin/cart': process.env.CART_SERVICE_URL || 'http://localhost:3005',
   '/api/admin/orders': process.env.ORDER_SERVICE_URL || 'http://localhost:3006',
   '/api/admin/payments': process.env.PAYMENT_SERVICE_URL || 'http://localhost:3007',

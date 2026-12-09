@@ -90,6 +90,26 @@ export class OrdersService implements OnModuleInit {
     @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
+  /**
+   * Faz 3.3 / #307): the staff stats view of one restaurant — last 7 days, Istanbul days. Revenue
+   * is order-day based (the DELIVERED orders' amounts on their order day); prep time averages
+   * CONFIRMED → READY_FOR_PICKUP from the status timeline.
+   */
+  async restaurantStatsForStaff(restaurantId: string, now = new Date()): Promise<{
+    restaurantId: string;
+    windowDays: 7;
+    currency: 'TRY';
+    days: { date: string; orders: number; delivered: number; cancelled: number; revenue: string }[];
+    avgPrepSeconds: number | null;
+  }> {
+    const fromIso = new Date(now.getTime() - 7 * 24 * 3600_000).toISOString();
+    const [days, avgPrepSeconds] = await Promise.all([
+      this.orders.findRestaurantDailyStats(restaurantId, fromIso),
+      this.orders.findRestaurantAvgPrepSeconds(restaurantId, fromIso),
+    ]);
+    return { restaurantId, windowDays: 7, currency: 'TRY', days, avgPrepSeconds };
+  }
+
   async onModuleInit() {
     await this.kafkaConsumer.subscribe<PaymentEvent['payload']>(
       TOPICS.PAYMENT_EVENTS,
