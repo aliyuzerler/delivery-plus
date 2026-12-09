@@ -13,6 +13,8 @@ export interface AppConfig {
   systemJwtSecret: string;
   cartServiceUrl: string;
   restaurantServiceUrl: string;
+  /** #219: delivery-service, for the support re-dispatch (requeue) call. */
+  deliveryServiceUrl: string;
   userServiceUrl: string;
   /** #153: placing an order needs a verified phone (off by default). */
   phoneVerificationRequired: boolean;
@@ -38,6 +40,7 @@ export function loadConfig(): AppConfig {
     systemJwtSecret: loadSystemJwtSecret(process.env.NODE_ENV || 'development'),
     cartServiceUrl: process.env.CART_SERVICE_URL || 'http://localhost:3005',
     restaurantServiceUrl: process.env.RESTAURANT_SERVICE_URL || 'http://localhost:3003',
+    deliveryServiceUrl: process.env.DELIVERY_SERVICE_URL || 'http://localhost:3008',
     userServiceUrl: process.env.USER_SERVICE_URL || 'http://localhost:3002',
     phoneVerificationRequired: phoneVerificationRequired(),
     internalAuthService: process.env.INTERNAL_AUTH_SERVICE || 'order-service',

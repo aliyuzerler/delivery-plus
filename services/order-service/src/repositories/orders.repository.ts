@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, In, FindOptionsWhere } from 'typeorm';
 import { BaseEvent, OrderStatus, TOPICS, stageEvent } from '@food-delivery/shared';
+import { OrderStatusHistory } from '../entities/order-status-history.entity';
 import { Order } from '../entities/order.entity';
 import { OrderItem } from '../entities/order-item.entity';
 import { PricingSnapshot } from '../common/pricing';
@@ -71,12 +72,21 @@ export class OrdersRepository {
           }) as OrderItem,
       ),
     });
-    // The order and its order.created event commit together (transactional outbox, #98).
+    // The order, its order.created event and the first timeline row commit together (#98, #217).
     return this.repo.manager.transaction(async (manager) => {
       const saved = await manager.getRepository(Order).save(order);
       await stageEvent(manager, TOPICS.ORDER_EVENTS, event(saved));
+      await recordHistory(manager, saved.id, { kind: 'STATUS', toStatus: OrderStatus.CREATED, actorId: order.customerId, actorRole: 'CUSTOMER' });
       return saved;
     });
+  }
+
+  /**
+   * #219: a support note on the order's timeline. Its own transaction: a note changes nothing but
+   * the timeline, so there is no change to commit with.
+   */
+  async appendNote(orderId: string, note: string, actor: { id: string; role: string }): Promise<void> {
+    await recordHistory(this.repo.manager, orderId, { kind: 'NOTE', note, actorId: actor.id, actorRole: actor.role });
   }
 
   findByCustomerAndIdempotencyKey(customerId: string, idempotencyKey: string): Promise<Order | null> {
@@ -96,6 +106,10 @@ export class OrdersRepository {
     to: OrderStatus,
     event: OrderEventBuilder,
     outcome: Partial<Pick<Order, 'cancelledBy' | 'cancellationReason' | 'cancellationNote'>> = {},
+    /** Who moved it (#217); kept on the timeline row that commits with the change. */
+    actor: { id: string; role: string } | null = null,
+    /** #219: extra writes that must commit with the change (e.g. the staff audit event). */
+    inTransaction?: (manager: import('typeorm').EntityManager, updated: Order) => Promise<void>,
   ): Promise<Order | null> {
     return this.repo.manager.transaction(async (manager) => {
       const orders = manager.getRepository(Order);
@@ -104,6 +118,8 @@ export class OrdersRepository {
       const updated = await orders.findOne({ where: { id } });
       if (!updated) return null;
       await stageEvent(manager, TOPICS.ORDER_EVENTS, event(updated));
+      await recordHistory(manager, id, { kind: 'STATUS', fromStatus: from, toStatus: to, actorId: actor?.id ?? null, actorRole: actor?.role ?? null, reason: (outcome.cancellationReason ?? null) as string | null });
+      if (inTransaction) await inTransaction(manager, updated);
       return updated;
     });
   }
@@ -235,3 +251,23 @@ export class OrdersRepository {
   }
 }
 
+
+
+/** One timeline row, in the caller's transaction (#217): commits or rolls back with the change. */
+async function recordHistory(
+  manager: import('typeorm').EntityManager,
+  orderId: string,
+  entry: { kind: 'STATUS' | 'NOTE'; fromStatus?: string | null; toStatus?: string | null; actorId?: string | null; actorRole?: string | null; reason?: string | null; note?: string | null },
+): Promise<void> {
+  await manager.getRepository(OrderStatusHistory).insert({
+    id: crypto.randomUUID(),
+    orderId,
+    kind: entry.kind,
+    fromStatus: entry.fromStatus ?? null,
+    toStatus: entry.toStatus ?? null,
+    actorId: entry.actorId ?? null,
+    actorRole: entry.actorRole ?? null,
+    reason: entry.reason ?? null,
+    note: entry.note ?? null,
+  });
+}

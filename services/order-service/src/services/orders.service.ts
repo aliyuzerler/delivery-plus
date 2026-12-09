@@ -31,7 +31,7 @@ import { AdminListOrdersQueryDto } from '../dto/admin-list-orders-query.dto';
 import { Order } from '../entities/order.entity';
 
 /** The order event for each status an order can be moved to. */
-const ORDER_STATUS_EVENTS: Partial<Record<OrderStatus, OrderEventType>> = {
+export const ORDER_STATUS_EVENTS: Partial<Record<OrderStatus, OrderEventType>> = {
   [OrderStatus.PAYMENT_PENDING]: OrderEventType.PAYMENT_PENDING,
   [OrderStatus.CONFIRMED]: OrderEventType.CONFIRMED,
   [OrderStatus.FAILED]: OrderEventType.FAILED,
@@ -56,7 +56,8 @@ export function withoutFeeSplit(order: Order): Order {
   return visible as Order;
 }
 
-function orderEvent(order: Order, eventType: OrderEventType): OrderEvent {
+/** The lifecycle event for an order as written; shared with the support actions (#219). */
+export function orderEvent(order: Order, eventType: OrderEventType): OrderEvent {
   return {
     eventId: lifecycleEventId(order.id, eventType),
     eventType,
@@ -420,7 +421,14 @@ export class OrdersService implements OnModuleInit {
     // transaction as the change (transactional outbox, #98).
     // Who ended the order and why is written in the same compare-and-set as the status (#143).
     const outcome = outcomeFor(dto.status, requesterRole, dto.reason) ?? {};
-    const updated = await this.orders.updateStatus(id, order.status, dto.status, (changed) => orderEvent(changed, eventType), outcome);
+    const updated = await this.orders.updateStatus(
+      id,
+      order.status,
+      dto.status,
+      (changed) => orderEvent(changed, eventType),
+      outcome,
+      { id: requesterId, role: requesterRole },
+    );
     if (!updated) {
       const current = await this.findOrThrow(id);
       if (current.status === dto.status) {

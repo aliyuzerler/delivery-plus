@@ -5,7 +5,11 @@ import { DRIVER_SUMMARY_CALLER, InternalDriversController } from './internal-dri
 describe('InternalDriversController (#214)', () => {
   const earnings = { totalsForStaff: jest.fn().mockResolvedValue({ currency: 'TRY', pending: '12.50', available: '100.00', balance: '112.50' }) };
   const ratings = { summaryForStaff: jest.fn().mockResolvedValue({ average: 4.6, count: 12 }) };
-  const controller = new InternalDriversController(earnings as never, ratings as never);
+  const controller = new InternalDriversController(
+    earnings as never,
+    ratings as never,
+    { requeueByOrder: jest.fn() } as never,
+  );
 
   it('is SYSTEM-only', () => {
     expect(new Reflector().get(ROLES_KEY, InternalDriversController.prototype.summary)).toEqual([UserRole.SYSTEM]);

@@ -71,7 +71,9 @@ export const ORDER_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
 
 export const DELIVERY_TRANSITIONS: Record<DeliveryStatus, DeliveryStatus[]> = {
   [DeliveryStatus.CREATED]: [DeliveryStatus.DRIVER_ASSIGNED, DeliveryStatus.CANCELLED],
-  [DeliveryStatus.DRIVER_ASSIGNED]: [DeliveryStatus.PICKED_UP, DeliveryStatus.CANCELLED],
+  // #219 (support re-dispatch): an assigned driver who never picked up can be released back to the
+  // dispatch queue. Only the platform's support flow triggers it; drivers themselves cannot.
+  [DeliveryStatus.DRIVER_ASSIGNED]: [DeliveryStatus.PICKED_UP, DeliveryStatus.CANCELLED, DeliveryStatus.CREATED],
   [DeliveryStatus.PICKED_UP]: [DeliveryStatus.IN_TRANSIT, DeliveryStatus.CANCELLED],
   [DeliveryStatus.IN_TRANSIT]: [DeliveryStatus.DELIVERED, DeliveryStatus.CANCELLED],
   [DeliveryStatus.DELIVERED]: [],

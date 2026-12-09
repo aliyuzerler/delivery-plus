@@ -251,6 +251,39 @@ export class DeliveriesService {
   }
 
   /**
+   * #219 (support re-dispatch): puts a stuck delivery back in the dispatch queue. Only a
+   * DRIVER_ASSIGNED delivery (a driver who never picked up) can be requeued: the driver is
+   * released without compensation (they did no work) and the delivery returns to CREATED, where
+   * auto-dispatch assigns a new driver when the order is ready again. Idempotent: a delivery
+   * already waiting is a no-op. Past pickup the food is with the driver — 409, cancel instead.
+   * No order sync: order-service drives this flow and owns the order's status move.
+   */
+  async requeueByOrder(orderId: string, reason?: string): Promise<Delivery | null> {
+    const delivery = await this.deliveries.findByOrderId(orderId);
+    if (!delivery) return null;
+    if (delivery.status === DeliveryStatus.CREATED) return delivery; // already waiting: idempotent
+    if (delivery.status !== DeliveryStatus.DRIVER_ASSIGNED) {
+      throw new ConflictError(
+        `Teslimat ${delivery.id} ${delivery.status} durumunda; yeniden kuyruğa yalnız sürücü atanmış teslimatlar alınır.`,
+      );
+    }
+    return this.advance(
+      delivery,
+      DeliveryStatus.CREATED,
+      DeliveryEventType.CREATED,
+      async (updated) => {
+        // The release works from the row as loaded: the write above just cleared driverId on
+        // `updated`, but the driver who must be released is the one the row carried into this call.
+        await this.releaseDriverOf(delivery);
+        this.logger.warn(`Requeued delivery ${updated.id} of order ${orderId}: ${reason ?? 'no reason given'}`);
+      },
+      undefined,
+      // kolonlar nullable: sürücü ve atama zamanı temizlenir ki yeni atama taze başlasın
+      { driverId: null, assignedAt: null } as unknown as Partial<Delivery>,
+    );
+  }
+
+  /**
    * #53: the order was cancelled (order.cancelled). Cancels its delivery if one is still active:
    * releases the driver and, past pickup, writes the driver's compensation with the move. Idempotent:
    * no delivery or an already cancelled one is a no-op. A delivered one is left alone and logged:

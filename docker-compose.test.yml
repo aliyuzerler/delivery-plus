@@ -333,6 +333,8 @@ services:
       CART_SERVICE_URL: http://cart-service:3005
       RESTAURANT_SERVICE_URL: http://restaurant-service:3003
       USER_SERVICE_URL: http://user-service:3002
+      # Faz 3.1 (#219): destek yeniden dağıtımı — teslimatı kuyruğa geri alma çağrısı.
+      DELIVERY_SERVICE_URL: http://delivery-service:3008
       INTERNAL_AUTH_SECRET: ${INTERNAL_AUTH_SECRET:-local-internal-auth-development-only}
       INTERNAL_AUTH_SERVICE: order-service
     healthcheck:

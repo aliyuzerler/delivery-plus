@@ -30,7 +30,8 @@ export class Delivery {
    * When the current driver's claim was accepted (#46): set in the same compare-and-set write that
    * moves the delivery to DRIVER_ASSIGNED, never by a client. The assignment contract is
    * (driverId, assignedAt); a delivery is assigned at most once (DRIVER_ASSIGNED only moves on to
-   * PICKED_UP or CANCELLED), so this never changes after it is set.
+   * PICKED_UP, CANCELLED — or back to CREATED by the support re-dispatch, #219), so this changes
+   * only on that audited path.
    */
   @Column({ type: 'timestamptz', nullable: true })
   assignedAt?: Date | null;

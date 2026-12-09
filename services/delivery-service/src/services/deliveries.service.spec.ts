@@ -548,6 +548,51 @@ describe('DeliveriesService', () => {
     });
   });
 
+
+  describe('requeueByOrder (#219 support re-dispatch)', () => {
+    const assigned = {
+      ...baseDelivery,
+      status: DeliveryStatus.DRIVER_ASSIGNED,
+      driverId: 'driver-9',
+      assignedAt: new Date(),
+    };
+
+    it('requeues an assigned delivery: back to CREATED, driver released, no compensation, no order sync', async () => {
+      deliveries.findByOrderId.mockResolvedValueOnce(assigned);
+      deliveries.transition.mockImplementationOnce(async (_id: string, from: DeliveryStatus, data: Partial<Delivery>, event: (d: Delivery) => unknown) => {
+        expect(from).toBe(DeliveryStatus.DRIVER_ASSIGNED);
+        expect(data.driverId).toBeNull();
+        return { ...assigned, ...data, status: DeliveryStatus.CREATED };
+      });
+      const result = await service.requeueByOrder('order-1', 'kurye bölgede yok');
+      expect(result?.status).toBe(DeliveryStatus.CREATED);
+      expect(driverClient.releaseDriver).toHaveBeenCalledWith('driver-9');
+      // hiçbir tazminat yazılmadı (sürücü iş yapmadı) ve sipariş durumu bu yoldan değişmedi
+      expect(ledger.appendOnce).not.toHaveBeenCalled();
+      expect(orderClient.updateOrderStatus).not.toHaveBeenCalled();
+      const events = await staged();
+      expect(events[events.length - 1][1].eventType).toBe(DeliveryEventType.CREATED);
+    });
+
+    it('is idempotent: a delivery already waiting is returned as is', async () => {
+      deliveries.findByOrderId.mockResolvedValueOnce({ ...baseDelivery, status: DeliveryStatus.CREATED });
+      const result = await service.requeueByOrder('order-1');
+      expect(result?.status).toBe(DeliveryStatus.CREATED);
+      expect(deliveries.transition).not.toHaveBeenCalled();
+    });
+
+    it('409 past pickup: the food is with the driver, cancel instead', async () => {
+      deliveries.findByOrderId.mockResolvedValueOnce({ ...assigned, status: DeliveryStatus.PICKED_UP });
+      await expect(service.requeueByOrder('order-1')).rejects.toThrow(ConflictError);
+      expect(deliveries.transition).not.toHaveBeenCalled();
+    });
+
+    it('null when the order has no delivery at all', async () => {
+      deliveries.findByOrderId.mockResolvedValueOnce(null);
+      await expect(service.requeueByOrder('order-1')).resolves.toBeNull();
+    });
+  });
+
   describe('cancel', () => {
     it('rejects non-dispatch roles', async () => {
       await expect(service.cancel('delivery-1', actor(UserRole.DRIVER))).rejects.toThrow(ForbiddenError);

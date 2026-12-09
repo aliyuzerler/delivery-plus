@@ -124,6 +124,16 @@ export function subMerchantShare(amount: string, commissionRate: number): string
   return (shareCents / 100).toFixed(2);
 }
 
+/** Faz 3.1 / Order 360: the refund card of the panel's order detail screen. */
+export interface AdminPaymentRefundView {
+  id: string;
+  amount: string;
+  reason: string | null;
+  initiatedBy: string;
+  source: string;
+  createdAt: Date;
+}
+
 /** Who ended an order, as order.cancelled carries it, to the refund's initiator. */
 const REFUND_INITIATORS: Record<string, RefundInitiator> = {
   CUSTOMER: RefundInitiator.CUSTOMER,
@@ -389,6 +399,27 @@ export class PaymentsService {
       reason: reason?.trim() || 'Refunded by support.',
       source: 'support',
     });
+  }
+
+  /** Faz 3.1 / Order 360: the order's latest payment, for the panel's payment card. */
+  async findLatestByOrderForStaff(orderId: string): Promise<Payment> {
+    const payment = await this.payments.findLatestByOrder(orderId);
+    if (!payment) throw new NotFoundError(`Order ${orderId} has no payment`);
+    return payment;
+  }
+
+  /** Faz 3.1 / Order 360: the payment's refund if any, PSP internals stripped. */
+  async findRefundForStaff(paymentId: string): Promise<AdminPaymentRefundView | null> {
+    const refund = await this.payments.findRefundByPayment(paymentId);
+    if (!refund) return null;
+    return {
+      id: refund.id,
+      amount: refund.amount,
+      reason: refund.reason,
+      initiatedBy: refund.initiatedBy,
+      source: refund.source,
+      createdAt: refund.createdAt,
+    };
   }
 
   /**

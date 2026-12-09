@@ -1583,6 +1583,67 @@ async function runE2E() {
       `Refunds: restaurant reject → TRY ${rejectRefund.amount} refunded (customer notified); customer cancel → refunded once; cancel after PREPARING 409; unpaid/declined → no refund`,
     );
 
+
+    // ── Faz 3.1 / Order 360 (#217 + #219): the staff screen — detail, timeline, payment, actions ──
+    {
+      const adminAuth = { headers: { Authorization: `Bearer ${(await axios.post(`${API_URL}/api/auth/login`, { email: ADMIN_EMAIL, password: ADMIN_PASSWORD })).data.accessToken}` } };
+
+      // Taze, ödenmiş bir sipariş: CONFIRMED + payment COMPLETED.
+      await axios.post(`${API_URL}/api/cart/items`, { menuItemId, quantity: 1 }, customerAuth);
+      const o360 = (await axios.post(`${API_URL}/api/orders`, {}, customerAuth)).data.id as string;
+      const p360 = (await axios.post(`${API_URL}/api/payments`, { orderId: o360 }, customerAuth)).data;
+      await axios.post(`${API_URL}/api/payments/${p360.id}/process`, { simulateFailure: false }, customerAuth);
+      await waitForOrderFields(o360, (order) => order.status === 'CONFIRMED', 'expected CONFIRMED');
+
+      // Detay: kalemleri ve tutarıyla.
+      const detail = (await axios.get(`${API_URL}/api/admin/orders/${o360}`, adminAuth)).data;
+      if (detail.id !== o360 || !detail.items?.length || detail.status !== 'CONFIRMED') {
+        throw new Error(`Order 360 detail: ${JSON.stringify(detail)}`);
+      }
+
+      // Zaman çizelgesi: yaratılış satırı (müşteri aktörü) + ödeme/sipariş geçişleri, eskiden yeniye.
+      let timeline = (await axios.get(`${API_URL}/api/admin/orders/${o360}/timeline`, adminAuth)).data;
+      const first = timeline[0];
+      const hasConfirmed = timeline.some((row: { toStatus?: string }) => row.toStatus === 'CONFIRMED');
+      if (timeline.length < 3 || first.toStatus !== 'CREATED' || first.actorRole !== 'CUSTOMER' || !hasConfirmed) {
+        throw new Error(`Order 360 timeline: ${JSON.stringify(timeline)}`);
+      }
+
+      // Ödeme kartı: COMPLETED ödeme, henüz iade yok.
+      const money = (await axios.get(`${API_URL}/api/admin/payments?orderId=${o360}`, adminAuth)).data;
+      if (money.payment?.id !== p360.id || money.payment.status !== 'COMPLETED' || money.refund !== null) {
+        throw new Error(`Order 360 payment view: ${JSON.stringify(money)}`);
+      }
+
+      // Not: ayrıcalıksız personel olamaz → 401; destek notu zaman çizelgesine düşer.
+      const noteDenied = await statusOf(axios.get(`${API_URL}/api/admin/orders/${o360}`, customerAuth));
+      await axios.post(`${API_URL}/api/admin/orders/${o360}/notes`, { note: 'Müşteri 20:00 sonrası aranacak' }, adminAuth);
+      timeline = (await axios.get(`${API_URL}/api/admin/orders/${o360}/timeline`, adminAuth)).data;
+      const noted = timeline[timeline.length - 1];
+      if (noteDenied !== 403 || noted.kind !== 'NOTE' || noted.note !== 'Müşteri 20:00 sonrası aranacak' || noted.actorRole !== 'ADMIN') {
+        throw new Error(`Order 360 note: ${JSON.stringify({ noteDenied, noted })}`);
+      }
+
+      // Destek iadesi: ödeme üzerinden, gerekçeyle; kayıt SUPPORT kaynağıyla.
+      const refundedBySupport = (await axios.post(`${API_URL}/api/admin/payments/${p360.id}/refund`, { reason: 'iade kararı' }, adminAuth)).data;
+      const moneyAfterRefund = (await axios.get(`${API_URL}/api/admin/payments?orderId=${o360}`, adminAuth)).data;
+      if (refundedBySupport.status !== 'REFUNDED' || moneyAfterRefund.refund?.initiatedBy !== 'SUPPORT' || moneyAfterRefund.refund?.reason !== 'iade kararı') {
+        throw new Error(`Order 360 support refund: ${JSON.stringify(moneyAfterRefund)}`);
+      }
+
+      // Destek iptali: gerekçesiz istek 400; gerekçeli iptal teslim edilmişe 409, canlı siparişte CANCELLED.
+      const cancelWithoutReason = await statusOf(axios.post(`${API_URL}/api/admin/orders/${o360}/cancel`, {}, adminAuth));
+      const cancelledBySupport = (await axios.post(`${API_URL}/api/admin/orders/${o360}/cancel`, { reason: 'müşteri telefonla iptal istedi' }, adminAuth)).data;
+      const cancelledOrder = (await waitForOrderFields(o360, (order) => order.status === 'CANCELLED', 'expected support CANCELLED'));
+      timeline = (await axios.get(`${API_URL}/api/admin/orders/${o360}/timeline`, adminAuth)).data;
+      const cancelledRow = timeline[timeline.length - 1];
+      if (cancelWithoutReason !== 400 || cancelledBySupport.status !== 'CANCELLED' || cancelledOrder.status !== 'CANCELLED' || cancelledRow.toStatus !== 'CANCELLED' || cancelledRow.actorRole !== 'ADMIN' || cancelledRow.reason !== 'Delivery Plus cancelled this order: müşteri telefonla iptal istedi') {
+        throw new Error(`Order 360 cancel: ${JSON.stringify({ cancelWithoutReason, cancelledBySupport, cancelledRow })}`);
+      }
+
+      console.log('Order 360: detail+timeline+payment; note; support refund (SUPPORT); support cancel (audited, reason on the timeline); customer on admin routes 403');
+    }
+
     console.log('E2E critical-path flow completed successfully!');
   } catch (error: any) {
     console.error('E2E failed:');

@@ -337,6 +337,8 @@ start_order_service() {
     export CART_SERVICE_URL="http://localhost:3005"
     export RESTAURANT_SERVICE_URL="http://localhost:3003"
     export USER_SERVICE_URL="http://localhost:3002"
+    # Faz 3.1 (#219): destek yeniden dağıtımında teslimatı kuyruğa geri çağırır.
+    export DELIVERY_SERVICE_URL="http://localhost:3008"
     export INTERNAL_AUTH_SECRET="local-internal-auth-development-only"
     export INTERNAL_AUTH_SERVICE="order-service"
     export NODE_ENV=test

@@ -548,7 +548,7 @@ describe('OrdersService', () => {
         cancelledBy: 'CUSTOMER',
         cancellationReason: 'You cancelled this order.',
         cancellationNote: null,
-      });
+      }, { id: 'customer-1', role: UserRole.CUSTOMER });
     });
 
     it("records the restaurant's reason when it cancels (#143)", async () => {
@@ -561,7 +561,7 @@ describe('OrdersService', () => {
         cancelledBy: 'RESTAURANT',
         cancellationReason: 'The restaurant cancelled this order: Kitchen closed early',
         cancellationNote: 'Kitchen closed early',
-      });
+      }, { id: 'owner-1', role: UserRole.RESTAURANT_OWNER });
     });
 
     it('records no outcome for a status that does not end the order', async () => {
@@ -570,7 +570,7 @@ describe('OrdersService', () => {
 
       await service.updateStatus('order-1', 'owner-1', UserRole.RESTAURANT_OWNER, { status: OrderStatus.PREPARING });
 
-      expect(orders.updateStatus).toHaveBeenCalledWith('order-1', OrderStatus.CONFIRMED, OrderStatus.PREPARING, expect.any(Function), {});
+      expect(orders.updateStatus).toHaveBeenCalledWith('order-1', OrderStatus.CONFIRMED, OrderStatus.PREPARING, expect.any(Function), {}, { id: 'owner-1', role: UserRole.RESTAURANT_OWNER });
     });
 
     it('rejects a customer cancelling someone else\'s order', async () => {
@@ -652,7 +652,7 @@ describe('OrdersService', () => {
         cancelledBy: 'PAYMENT',
         cancellationReason: 'Your payment was declined, so the order was not placed.',
         cancellationNote: null,
-      });
+      }, { id: 'system', role: UserRole.SYSTEM });
       expect(orders.recordPaymentStatus).toHaveBeenCalledWith('order-1', 'FAILED');
       expect((await staged())[0].eventType).toBe(OrderEventType.FAILED);
     });
@@ -674,7 +674,7 @@ describe('OrdersService', () => {
 
       await (await handlerFor(PaymentEventType.COMPLETED))({ payload: { orderId: 'order-1' } });
 
-      expect(orders.updateStatus).toHaveBeenCalledWith('order-1', OrderStatus.PAYMENT_PENDING, OrderStatus.CONFIRMED, expect.any(Function), {});
+      expect(orders.updateStatus).toHaveBeenCalledWith('order-1', OrderStatus.PAYMENT_PENDING, OrderStatus.CONFIRMED, expect.any(Function), {}, { id: 'system', role: UserRole.SYSTEM });
       expect((await staged())[0].eventType).toBe(OrderEventType.CONFIRMED);
     });
 
@@ -766,7 +766,7 @@ describe('OrdersService', () => {
       expect(orders.updateStatus).toHaveBeenCalledWith(
         'order-1',
         OrderStatus.READY_FOR_PICKUP,
-        OrderStatus.DRIVER_ASSIGNED, expect.any(Function), {});
+        OrderStatus.DRIVER_ASSIGNED, expect.any(Function), {}, { id: 'system', role: UserRole.SYSTEM });
     });
 
     it('delivery.completed after the HTTP sync already delivered the order is a no-op', async () => {
@@ -996,7 +996,7 @@ describe('OrdersService', () => {
         cancelledBy: 'SYSTEM',
         cancellationReason: 'Delivery Plus cancelled this order.',
         cancellationNote: null,
-      });
+      }, { id: 'system:delivery-service', role: UserRole.ADMIN });
     });
 
     it('lets an admin cancel an order still in the kitchen', async () => {
@@ -1013,7 +1013,7 @@ describe('OrdersService', () => {
       orders.findById.mockResolvedValue({ ...baseOrder, status: OrderStatus.PICKED_UP } as any);
       orders.updateStatus.mockResolvedValue({ ...baseOrder, status: OrderStatus.CANCELLED } as any);
       await handler({ payload: { orderId: 'order-1' } });
-      expect(orders.updateStatus).toHaveBeenCalledWith('order-1', OrderStatus.PICKED_UP, OrderStatus.CANCELLED, expect.any(Function), expect.objectContaining({ cancelledBy: 'SYSTEM' }));
+      expect(orders.updateStatus).toHaveBeenCalledWith('order-1', OrderStatus.PICKED_UP, OrderStatus.CANCELLED, expect.any(Function), expect.objectContaining({ cancelledBy: 'SYSTEM' }), { id: 'system', role: UserRole.SYSTEM });
 
       orders.updateStatus.mockClear();
       orders.findById.mockResolvedValue({ ...baseOrder, status: OrderStatus.DELIVERED } as any);
@@ -1033,7 +1033,7 @@ describe('OrdersService', () => {
         cancelledBy: 'SYSTEM',
         cancellationReason: 'Delivery Plus cancelled this order: The driver had a breakdown',
         cancellationNote: 'The driver had a breakdown',
-      });
+      }, { id: 'system', role: UserRole.SYSTEM });
     });
 
     it('records REFUNDED from payment.refunded (#56)', async () => {
