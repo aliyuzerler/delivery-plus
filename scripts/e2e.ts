@@ -852,7 +852,8 @@ async function runE2E() {
     await assertStaffPeopleAndAudit();
 
     // 1. Get Restaurants
-    const restaurantsRes = await axios.get(`${API_URL}/api/restaurants`, customerAuth);
+    // A day of repeated runs leaves test restaurants behind; fetch them all, not just the first page.
+    const restaurantsRes = await axios.get(`${API_URL}/api/restaurants?limit=100`, customerAuth);
     const restaurant = restaurantsRes.data.items?.find((item: { name?: string }) => item.name === 'Burger Palace');
     if (!restaurant) {
       throw new Error('E2E setup failed: seeded restaurant "Burger Palace" not found. Run `npm run seed` first.');
@@ -1643,6 +1644,31 @@ async function runE2E() {
 
       console.log('Order 360: detail+timeline+payment; note; support refund (SUPPORT); support cancel (audited, reason on the timeline); customer on admin routes 403');
     }
+
+    // ── Faz 3.2 / #218: canlı operasyon panosu — tek çağrıda tüm resim ──
+    {
+      const adminAuth = { headers: { Authorization: `Bearer ${(await axios.post(`${API_URL}/api/auth/login`, { email: ADMIN_EMAIL, password: ADMIN_PASSWORD })).data.accessToken}` } };
+      const board = (await axios.get(`${API_URL}/api/admin/deliveries/ops/board`, adminAuth)).data;
+
+      const shapeOk =
+        board.generatedAt &&
+        board.counts &&
+        ['waitingDispatch', 'onTheRoad', 'kitchenStuck', 'onlineDrivers'].every((key) => typeof board.counts[key] === 'number') &&
+        ['waitingDispatch', 'onTheRoad', 'kitchenStuck', 'onlineDrivers', 'positions'].every((key) => Array.isArray(board[key])) &&
+        board.thresholds?.waitingDispatchStuckMinutes > 0;
+
+      // Akış bu noktada her teslimatı bitirmişti: kuyruklar boş, pano yine de tüm parçalarıyla döner.
+      const emptyOk = board.counts.waitingDispatch === 0 && board.counts.onTheRoad === 0;
+
+      // Kişiler panoya erişemez (403); izinsiz personel de (support.read'i olmayan) — izin uzayı.
+      const boardForCustomer = await statusOf(axios.get(`${API_URL}/api/admin/deliveries/ops/board`, customerAuth));
+
+      if (!shapeOk || !emptyOk || boardForCustomer !== 403) {
+        throw new Error(`Ops board: ${JSON.stringify({ shapeOk, emptyOk, boardForCustomer, counts: board.counts })}`);
+      }
+      console.log(`Ops board: shape OK, empty queues after the flow, customer 403 (counts: ${JSON.stringify(board.counts)})`);
+    }
+
 
     console.log('E2E critical-path flow completed successfully!');
   } catch (error: any) {

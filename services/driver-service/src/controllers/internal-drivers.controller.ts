@@ -12,6 +12,19 @@ import { DriversRepository } from '../repositories/drivers.repository';
 export class InternalDriversController {
   constructor(private readonly drivers: DriversRepository) {}
 
+  /**
+   * Faz 3.2 (#218): delivery-service's live operations board reads who is on the road right now.
+   * Lean on purpose: identities stay out (the board shows short ids); status says the rest.
+   */
+  @Get('online')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.SYSTEM)
+  async online(@Req() request: { user?: { sub?: string } }): Promise<{ drivers: { id: string; userId: string; status: string }[] }> {
+    if (request.user?.sub !== 'system:delivery-service') throw new ForbiddenException('Only delivery-service reads the online drivers');
+    const drivers = await this.drivers.findOnline();
+    return { drivers: drivers.map((driver) => ({ id: driver.id, userId: driver.userId, status: driver.status })) };
+  }
+
   @Get('by-user/:userId')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.SYSTEM)

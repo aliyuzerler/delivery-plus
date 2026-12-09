@@ -65,6 +65,17 @@ export class DeliveriesRepository {
   }
 
   /** Deliveries still waiting for a driver, oldest first (what auto-dispatch retries). */
+  /** Faz 3.2 (#218): every delivery on the road (assigned, picked up or in transit), for the board. */
+  findAllActive(): Promise<Delivery[]> {
+    return this.repo
+      .createQueryBuilder('d')
+      .where('d.status IN (:...statuses)', {
+        statuses: [DeliveryStatus.DRIVER_ASSIGNED, DeliveryStatus.PICKED_UP, DeliveryStatus.IN_TRANSIT],
+      })
+      .orderBy('d.updatedAt', 'ASC')
+      .getMany();
+  }
+
   findWaitingForDriver(limit: number): Promise<Delivery[]> {
     return this.repo.find({
       where: { status: DeliveryStatus.CREATED },

@@ -381,6 +381,7 @@ start_delivery_service() {
     export NODE_ENV=test
     cd services/delivery-service
     exec node dist/main.js
+    export TRACKING_SERVICE_URL="http://localhost:3010"
 ) >> /tmp/logs/delivery-service.log 2>&1 &
 echo "  delivery-service pid=$!"
 }

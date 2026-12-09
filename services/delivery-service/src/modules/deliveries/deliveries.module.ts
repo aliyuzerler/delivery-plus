@@ -17,14 +17,17 @@ import { DeliveriesService } from '../../services/deliveries.service';
 import { AutoDispatchService } from '../../services/auto-dispatch.service';
 import { DriverReconciliationService } from '../../services/driver-reconciliation.service';
 import { InternalDriversController } from '../../controllers/internal-drivers.controller';
+import { AdminOpsController } from '../../controllers/admin-ops.controller';
 import { DeliveriesController } from '../../controllers/deliveries.controller';
 import { OrderServiceClient } from '../../common/order-service.client';
 import { DriverServiceClient } from '../../common/driver-service.client';
 import { RestaurantServiceClient } from '../../common/restaurant-service.client';
+import { TrackingServiceClient } from '../../common/tracking-service.client';
 import { UserServiceClient } from '../../common/user-service.client';
 import { DriverCardService } from '../../services/driver-card.service';
 import { DriverHistoryService } from '../../services/driver-history.service';
 import { SystemTokenService } from '../../common/system-token.service';
+import { AdminOpsService } from '../../services/admin-ops.service';
 import { OutboxRelayService } from '../../common/outbox-relay.service';
 import { APP_CONFIG, AppConfig } from '../../config/app-config';
 
@@ -36,7 +39,7 @@ import { APP_CONFIG, AppConfig } from '../../config/app-config';
       inject: [APP_CONFIG],
     }),
   ],
-  controllers: [DeliveriesController, InternalDriversController],
+  controllers: [DeliveriesController, AdminOpsController, InternalDriversController],
   providers: [
     OutboxRelayService,
     DeliveriesService,
@@ -54,6 +57,8 @@ import { APP_CONFIG, AppConfig } from '../../config/app-config';
     LedgerRepository,
     EarningsService,
     SystemTokenService,
+    TrackingServiceClient,
+    AdminOpsService,
     DeliveryContactService,
     ContactRevealsRepository,
   ],

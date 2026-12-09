@@ -82,6 +82,21 @@ export class OrdersRepository {
   }
 
   /**
+   * Faz 3.2 (#218): orders sitting in the kitchen — PREPARING or READY_FOR_PICKUP — whose last
+   * change is older than `olderThan`. The ops board's "stuck in the kitchen" queue: the restaurant
+   * may be slow, or the food is ready and no courier has claimed it yet.
+   */
+  async findStuckInKitchen(olderThan: Date, limit = 50): Promise<Order[]> {
+    return this.repo
+      .createQueryBuilder('o')
+      .where('o.status IN (:...statuses)', { statuses: [OrderStatus.PREPARING, OrderStatus.READY_FOR_PICKUP] })
+      .andWhere('o.updatedAt < :olderThan', { olderThan })
+      .orderBy('o.updatedAt', 'ASC')
+      .take(limit)
+      .getMany();
+  }
+
+  /**
    * #219: a support note on the order's timeline. Its own transaction: a note changes nothing but
    * the timeline, so there is no change to commit with.
    */

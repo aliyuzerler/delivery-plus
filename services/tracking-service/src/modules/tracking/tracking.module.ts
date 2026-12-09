@@ -7,6 +7,7 @@ import { ETA_ESTIMATOR, NO_ETA_ESTIMATOR } from '../../services/eta';
 import { DeliveryEventsBridge } from '../../services/delivery-events.bridge';
 import { TrackingEventsBus } from '../../common/tracking-events.bus';
 import { TrackingController } from '../../controllers/tracking.controller';
+import { InternalTrackingController } from '../../controllers/internal-tracking.controller';
 import { DeliveryServiceClient } from '../../common/delivery-service.client';
 import { DriverServiceClient } from '../../common/driver-service.client';
 import { SystemTokenService } from '../../common/system-token.service';
@@ -19,7 +20,7 @@ import { APP_CONFIG, AppConfig } from '../../config/app-config';
       inject: [APP_CONFIG],
     }),
   ],
-  controllers: [TrackingController],
+  controllers: [TrackingController, InternalTrackingController],
   providers: [
     TrackingService,
     // No routing provider yet (#46): ETAs are reported as NOT_ESTIMATED; a provider replaces this.

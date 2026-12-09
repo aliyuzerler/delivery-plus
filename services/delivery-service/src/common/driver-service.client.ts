@@ -57,6 +57,16 @@ export class DriverServiceClient {
     return (await response.json()) as DriverDto;
   }
 
+  /** Faz 3.2 (#218): who is on the road right now, for the ops board (AVAILABLE + BUSY). */
+  async onlineDrivers(): Promise<DriverDto[]> {
+    const response = await fetch(`${this.config.driverServiceUrl}/internal/drivers/online`, {
+      headers: { Authorization: await this.systemToken.mint() },
+    });
+    if (!response.ok) throw new BadRequestError('Failed to read the online drivers');
+    const body = (await response.json()) as { drivers: DriverDto[] };
+    return body.drivers;
+  }
+
   /** Returns the first currently available driver, or null if none. */
   async findAvailableDriver(): Promise<DriverDto | null> {
     const response = await fetch(`${this.config.driverServiceUrl}/drivers/available?page=1&limit=1`, {

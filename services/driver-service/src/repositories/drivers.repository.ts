@@ -103,6 +103,18 @@ export class DriversRepository {
    * uppercase); `licenceExpiringBy` keeps drivers whose driving or vehicle licence ends on or before
    * that Istanbul date. The review queue (`queue`) is submitted, still PENDING applications, oldest first.
    */
+  /**
+   * Faz 3.2 (#218): the drivers on the road right now — AVAILABLE (waiting for a claim) or BUSY
+   * (on a delivery). The ops board's "online couriers" queue; OFFLINE and SUSPENDED are not on it.
+   */
+  async findOnline(): Promise<Driver[]> {
+    return this.repo
+      .createQueryBuilder('d')
+      .where('d.status IN (:...statuses)', { statuses: [DriverStatus.AVAILABLE, DriverStatus.BUSY] })
+      .orderBy('d.updatedAt', 'DESC')
+      .getMany();
+  }
+
   async findForAdmin(filter: AdminDriverFilter, page: number, limit: number): Promise<[Driver[], number]> {
     const qb = this.repo.createQueryBuilder('d');
     if (filter.status) qb.andWhere('d.status = :status', { status: filter.status });

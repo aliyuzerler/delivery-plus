@@ -394,6 +394,8 @@ services:
         SERVICE_NAME: delivery-service
     restart: unless-stopped
     environment:
+      # Faz 3.2 (#218): canlı operasyon panosunun kurye konumları.
+      TRACKING_SERVICE_URL: http://tracking-service:3010
       NODE_ENV: test
       DATABASE_URL: postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/delivery_service
       JWT_SECRET: ${JWT_SECRET:-local-development-only}

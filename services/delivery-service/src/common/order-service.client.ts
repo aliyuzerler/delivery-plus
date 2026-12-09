@@ -24,6 +24,15 @@ export interface OrderFeeSplitDto {
   driverCancelFeeShare: string;
 }
 
+/** Faz 3.2 (#218): an order sitting in the kitchen, as order-service reports it for the board. */
+export interface StuckKitchenOrder {
+  id: string;
+  restaurantId: string;
+  customerId: string;
+  status: string;
+  updatedAt: string;
+}
+
 @Injectable()
 export class OrderServiceClient {
   constructor(
@@ -83,6 +92,19 @@ export class OrderServiceClient {
   }
 
   /** `reason` only with CANCELLED: the platform's own words, shown to the customer (#53). */
+  /**
+   * Faz 3.2 (#218): the orders stuck in the kitchen longer than the board's threshold, for the
+   * ops board. Failure is the board's to report: it throws, the board degrades, no guessing.
+   */
+  async stuckKitchenOrders(olderThanMinutes: number): Promise<StuckKitchenOrder[]> {
+    const response = await fetch(
+      `${this.config.orderServiceUrl}/internal/orders/ops/stuck-in-kitchen?olderThanMinutes=${olderThanMinutes}`,
+      { headers: { Authorization: await this.systemToken.mint() } },
+    );
+    if (!response.ok) throw new BadRequestError('Failed to read the stuck kitchen orders');
+    return ((await response.json()) as { orders: StuckKitchenOrder[] }).orders;
+  }
+
   async updateOrderStatus(orderId: string, status: OrderStatus, reason?: string): Promise<void> {
     const safeOrderId = assertValidUuidV4(orderId, 'orderId');
     const authHeader = await this.systemToken.mint();

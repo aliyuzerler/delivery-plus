@@ -10,6 +10,8 @@ export interface AppConfig {
   /** #202: signs/verifies service-to-service SYSTEM tokens; required in production (see loadSystemJwtSecret). */
   systemJwtSecret: string;
   orderServiceUrl: string;
+  /** Faz 3.2 (#218): tracking-service, for the ops board's live courier positions. */
+  trackingServiceUrl: string;
   driverServiceUrl: string;
   restaurantServiceUrl: string;
   /** user-service, for the customer-safe driver card (display name, photo) (#140). */
@@ -41,6 +43,7 @@ export function loadConfig(): AppConfig {
     jwtSecret: process.env.JWT_SECRET as string,
     systemJwtSecret: loadSystemJwtSecret(process.env.NODE_ENV || 'development'),
     orderServiceUrl: process.env.ORDER_SERVICE_URL || 'http://localhost:3006',
+    trackingServiceUrl: process.env.TRACKING_SERVICE_URL || 'http://localhost:3010',
     driverServiceUrl: process.env.DRIVER_SERVICE_URL || 'http://localhost:3009',
     restaurantServiceUrl: process.env.RESTAURANT_SERVICE_URL || 'http://localhost:3003',
     userServiceUrl: process.env.USER_SERVICE_URL || 'http://localhost:3002',

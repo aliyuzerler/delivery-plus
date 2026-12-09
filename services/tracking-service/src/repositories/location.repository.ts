@@ -28,6 +28,18 @@ export class LocationRepository {
     return raw ? (JSON.parse(raw) as DriverLocation) : null;
   }
 
+  /**
+   * Faz 3.2 (#218): the ops board's live positions. One mget for a set of drivers; a driver with
+   * no report yet (TTL passed, or never posted) is simply absent from the answer.
+   */
+  async findMany(userIds: string[]): Promise<DriverLocation[]> {
+    if (userIds.length === 0) return [];
+    const raws = await this.redis.mget(userIds.map(locationKey));
+    return raws
+      .filter((raw): raw is string => raw !== null)
+      .map((raw) => JSON.parse(raw) as DriverLocation);
+  }
+
   async ping(): Promise<boolean> {
     const result = await this.redis.ping();
     return result === 'PONG';
