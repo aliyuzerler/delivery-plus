@@ -46,6 +46,16 @@ export class OrderServiceClient {
   }
 
   /** Uses a minted service token (see SystemTokenService) since this is a system-triggered transition. */
+  /** #220: the platform commission per Istanbul day (order-day based), for the finance views. */
+  async commissionDaily(fromIso: string, toIso: string): Promise<{ date: string; commissionTotal: string; orderCount: number }[]> {
+    const response = await fetch(
+      `${this.config.orderServiceUrl}/internal/orders/finance/commission-daily?from=${encodeURIComponent(fromIso)}&to=${encodeURIComponent(toIso)}`,
+      { headers: { Authorization: await this.systemToken.mint() } },
+    );
+    if (!response.ok) throw new BadRequestError(`Failed to read the commission (status ${response.status})`);
+    return ((await response.json()) as { days: { date: string; commissionTotal: string; orderCount: number }[] }).days;
+  }
+
   async updateOrderStatus(orderId: string, status: OrderStatus): Promise<void> {
     const safeOrderId = assertValidUuidV4(orderId, 'orderId');
     const authHeader = await this.systemToken.mint();

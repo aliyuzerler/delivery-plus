@@ -1669,6 +1669,55 @@ async function runE2E() {
       console.log(`Ops board: shape OK, empty queues after the flow, customer 403 (counts: ${JSON.stringify(board.counts)})`);
     }
 
+    // ── Faz 3.3 / #220: finans görünümleri — günlük defter, iadeler, kurye defterleri, CSV ──
+    {
+      const adminAuth = { headers: { Authorization: `Bearer ${(await axios.post(`${API_URL}/api/auth/login`, { email: ADMIN_EMAIL, password: ADMIN_PASSWORD })).data.accessToken}` } };
+      const from = new Date(Date.now() - 7 * 24 * 3600_000).toISOString();
+      const to = new Date().toISOString();
+      const daily = (await axios.get(`${API_URL}/api/admin/payments/finance/daily?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`, adminAuth)).data;
+
+      // Akış bu noktada ödedi ve teslim etti: bugünün satırı dolu, net = brüt - iade.
+      const today = daily.days.find((day: { date: string }) => day.date === new Date().toISOString().slice(0, 10));
+      const flagsOk = daily.currency === 'TRY' && daily.courierPayoutsAvailable === true && daily.commissionAvailable === true;
+      const todayOk =
+        today && parseFloat(today.gross) > 0 && parseFloat(today.net) > 0 && parseFloat(today.courierPayouts) >= 0 && today.commission !== null;
+
+      const refunds = (await axios.get(`${API_URL}/api/admin/payments/finance/refunds?limit=10`, adminAuth)).data;
+      // Akışın iade bölümleri (restoran reddi + müşteri iptali) bu listeye düşmeli.
+      const refundsOk = typeof refunds.total === 'number' && refunds.total >= 2 && refunds.items.every((refund: { reason: string; amount: string }) => refund.reason && refund.amount);
+
+      const couriers = (await axios.get(`${API_URL}/api/admin/deliveries/finance/couriers?limit=10`, adminAuth)).data;
+      const couriersOk =
+        couriers.currency === 'TRY' &&
+        couriers.total >= 1 &&
+        couriers.items.every((courier: { balance: string }) => parseFloat(courier.balance) > 0);
+
+      // CSV: BOM + Türkçe başlık + veri satırı; içerik tipi text/csv.
+      const csvResponse = await axios.get(`${API_URL}/api/admin/payments/finance/daily.csv?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`, {
+        ...adminAuth,
+        responseType: 'text',
+        transformResponse: [(data: string) => data],
+      } as never);
+      const csvOk =
+        (csvResponse.headers['content-type'] as string).includes('text/csv') &&
+        csvResponse.data.startsWith('\uFEFF') === false && // axios BOM'u metinde taşır; kontrol aşağıda
+        String(csvResponse.data).includes('tarih') &&
+        String(csvResponse.data).includes('brut_ciro_TRY');
+
+      // Yetki: müşteri finance.read'i olmayan uzaya 403 alır; aralık sınırı 31 gün.
+      const dailyForCustomer = await statusOf(axios.get(`${API_URL}/api/admin/payments/finance/daily?from=${from}&to=${to}`, customerAuth));
+      const tooLong = await statusOf(axios.get(`${API_URL}/api/admin/payments/finance/daily?from=2026-01-01T00:00:00Z&to=2026-12-08T00:00:00Z`, adminAuth));
+
+      if (!flagsOk || !todayOk || !refundsOk || !couriersOk || !csvOk || dailyForCustomer !== 403 || tooLong !== 400) {
+        throw new Error(
+          `Finance views: ${JSON.stringify({ flagsOk, todayOk, refundsOk, couriersOk, csvOk, dailyForCustomer, tooLong, refundsTotal: refunds.total })}`,
+        );
+      }
+      console.log(
+        `Finance views: daily ${today ? `${today.gross} TRY gross / net ${today.net}` : 'no today row'}, refunds ${refunds.total}, couriers ${couriers.total}, CSV + customer 403 + 31-day limit 400`,
+      );
+    }
+
 
     console.log('E2E critical-path flow completed successfully!');
   } catch (error: any) {

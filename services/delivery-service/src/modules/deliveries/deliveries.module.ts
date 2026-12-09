@@ -18,6 +18,7 @@ import { AutoDispatchService } from '../../services/auto-dispatch.service';
 import { DriverReconciliationService } from '../../services/driver-reconciliation.service';
 import { InternalDriversController } from '../../controllers/internal-drivers.controller';
 import { AdminOpsController } from '../../controllers/admin-ops.controller';
+import { AdminFinanceController } from '../../controllers/admin-finance.controller';
 import { DeliveriesController } from '../../controllers/deliveries.controller';
 import { OrderServiceClient } from '../../common/order-service.client';
 import { DriverServiceClient } from '../../common/driver-service.client';
@@ -39,7 +40,7 @@ import { APP_CONFIG, AppConfig } from '../../config/app-config';
       inject: [APP_CONFIG],
     }),
   ],
-  controllers: [DeliveriesController, AdminOpsController, InternalDriversController],
+  controllers: [DeliveriesController, AdminOpsController, AdminFinanceController, InternalDriversController],
   providers: [
     OutboxRelayService,
     DeliveriesService,

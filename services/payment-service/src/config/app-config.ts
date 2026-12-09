@@ -10,6 +10,8 @@ export interface AppConfig {
   /** #202: signs/verifies service-to-service SYSTEM tokens; required in production (see loadSystemJwtSecret). */
   systemJwtSecret: string;
   orderServiceUrl: string;
+  /** Faz 3.3 (#220): the finance views read the courier payouts from delivery-service. */
+  deliveryServiceUrl: string;
   /** Faz 2.3: user-service, for the buyer record a PSP charge needs. */
   userServiceUrl: string;
   /** Faz 2.4: restaurant-service, for the restaurant's sub-merchant settlement. */
@@ -146,6 +148,7 @@ export function loadConfig(): AppConfig {
     jwtSecret: process.env.JWT_SECRET as string,
     systemJwtSecret: loadSystemJwtSecret(process.env.NODE_ENV || 'development'),
     orderServiceUrl: process.env.ORDER_SERVICE_URL || 'http://localhost:3006',
+    deliveryServiceUrl: process.env.DELIVERY_SERVICE_URL || 'http://localhost:3008',
     userServiceUrl: process.env.USER_SERVICE_URL || 'http://localhost:3002',
     restaurantServiceUrl: process.env.RESTAURANT_SERVICE_URL || 'http://localhost:3003',
     commissionRate: parseCommissionRate(process.env.PAYMENT_COMMISSION_RATE),

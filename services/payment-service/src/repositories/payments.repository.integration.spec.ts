@@ -65,7 +65,7 @@ describeDb('PaymentsRepository (PostgreSQL integration)', () => {
 
   beforeAll(async () => {
     ds = await dataSource([Payment, Refund], true).initialize();
-    repo = new PaymentsRepository(ds.getRepository(Payment));
+    repo = new PaymentsRepository(ds.getRepository(Payment), ds.getRepository(Refund));
   });
 
   afterAll(async () => {

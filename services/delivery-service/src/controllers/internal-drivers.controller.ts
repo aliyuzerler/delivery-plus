@@ -1,10 +1,11 @@
-import { Body, Controller, ForbiddenException, Get, HttpCode, HttpStatus, NotFoundException, Param, ParseUUIDPipe, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, ForbiddenException, Get, HttpCode, HttpStatus, NotFoundException, Param, ParseUUIDPipe, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
 import { JwtAuthGuard, Roles, RolesGuard, UserRole, Currency } from '@food-delivery/shared';
 import { IsOptional, IsString, MaxLength } from 'class-validator';
 import { EarningsService } from '../services/earnings.service';
 import { RatingsService } from '../services/ratings.service';
 import { DeliveriesService } from '../services/deliveries.service';
+import { LedgerRepository } from '../repositories/ledger.repository';
 
 /** Who may ask for a requeue: only order-service's support re-dispatch flow (#219). */
 export const REQUEUE_CALLER = 'system:order-service';
@@ -35,6 +36,7 @@ export class InternalDriversController {
     private readonly earnings: EarningsService,
     private readonly ratings: RatingsService,
     private readonly deliveries: DeliveriesService,
+    private readonly ledger: LedgerRepository,
   ) {}
 
   @Get('drivers/:driverId/summary')
@@ -54,6 +56,29 @@ export class InternalDriversController {
    * in the dispatch queue (driver released, status CREATED, no compensation: the driver never
    * picked up). 404 when the order has no delivery; 409 when it moved past assignment.
    */
+  /**
+   * Faz 3.3 (#220): payment-service's daily finance ledger reads the courier payout total per
+   * Istanbul day. The ledger is delivery-service's own data; every entry type is money owed.
+   */
+  @Get('finance/payouts-daily')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.SYSTEM)
+  async payoutsDaily(
+    @Query('from') from: string,
+    @Query('to') to: string,
+    @Req() request: { user?: { sub?: string } },
+  ): Promise<{ days: { date: string; payoutTotal: string; entryCount: number }[] }> {
+    if (request.user?.sub !== 'system:payment-service') throw new ForbiddenException('Only payment-service reads the payouts');
+    const fromDate = new Date(from);
+    const toDate = new Date(to);
+    if (Number.isNaN(fromDate.getTime()) || Number.isNaN(toDate.getTime())) {
+      throw new ForbiddenException('from/to must be ISO dates');
+    }
+    const spanMs = toDate.getTime() - fromDate.getTime();
+    if (spanMs < 0 || spanMs > 32 * 24 * 3600_000) throw new ForbiddenException('from/to must span at most 31 days');
+    return { days: await this.ledger.findPayoutsDaily(fromDate.toISOString(), toDate.toISOString()) };
+  }
+
   @Post('by-order/:orderId/requeue')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.SYSTEM)

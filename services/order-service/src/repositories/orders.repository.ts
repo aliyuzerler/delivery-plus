@@ -254,6 +254,25 @@ export class OrdersRepository {
    * #214: orders a restaurant received today, by the Istanbul calendar day (the platform's day,
    * whatever the server's time zone). Cancelled and failed orders count: staff see the demand.
    */
+  /**
+   * Faz 3.3 (#220): the platform's commission per Istanbul day, for payment-service's finance
+   * views. Grouped by the ORDER's creation day (the fee split is fixed at checkout; payment-day
+   * joins live in another service) — the panel labels it as order-day based.
+   */
+  async findCommissionDaily(fromIso: string, toIso: string): Promise<{ date: string; commissionTotal: string; orderCount: number }[]> {
+    return (await this.repo.query(
+      `SELECT to_char(("createdAt" AT TIME ZONE 'Europe/Istanbul')::date, 'YYYY-MM-DD') AS "date",
+              COALESCE(sum("platformFeeShare"), 0)::text AS "commissionTotal",
+              count(*)::int AS "orderCount"
+        FROM "orders"
+        WHERE "platformFeeShare" IS NOT NULL
+          AND "createdAt" >= (date_trunc('day', $1::timestamptz AT TIME ZONE 'Europe/Istanbul') AT TIME ZONE 'Europe/Istanbul')
+          AND "createdAt" <  (date_trunc('day', $2::timestamptz AT TIME ZONE 'Europe/Istanbul') AT TIME ZONE 'Europe/Istanbul') + interval '1 day'
+        GROUP BY 1 ORDER BY 1`,
+      [fromIso, toIso],
+    )) as { date: string; commissionTotal: string; orderCount: number }[];
+  }
+
   async countTodayForRestaurant(restaurantId: string, now = new Date()): Promise<number> {
     const [row] = (await this.repo.query(
       `SELECT count(*)::int AS "count" FROM "orders"

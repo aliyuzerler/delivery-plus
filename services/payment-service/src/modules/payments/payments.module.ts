@@ -14,6 +14,9 @@ import { PaymentsController } from '../../controllers/payments.controller';
 import { ThreeDsController } from '../../controllers/three-ds.controller';
 import { InternalSubMerchantsController } from '../../controllers/internal-sub-merchants.controller';
 import { AdminPaymentsController } from '../../controllers/admin-payments.controller';
+import { AdminFinanceController } from '../../controllers/admin-finance.controller';
+import { AdminFinanceService } from '../../services/admin-finance.service';
+import { DeliveryServiceClient } from '../../common/delivery-service.client';
 import { OrderServiceClient } from '../../common/order-service.client';
 import { SystemTokenService } from '../../common/system-token.service';
 import { APP_CONFIG, AppConfig } from '../../config/app-config';
@@ -29,8 +32,16 @@ import { IyzipicoProvider } from '../../providers/iyzipico.provider';
       inject: [APP_CONFIG],
     }),
   ],
-  controllers: [PaymentsController, ThreeDsController, InternalSubMerchantsController, AdminPaymentsController],
+  controllers: [
+    PaymentsController,
+    ThreeDsController,
+    InternalSubMerchantsController,
+    AdminPaymentsController,
+    AdminFinanceController,
+  ],
   providers: [
+    AdminFinanceService,
+    DeliveryServiceClient,
     PaymentsService,
     RefundWorkerService,
     PaymentsRepository,

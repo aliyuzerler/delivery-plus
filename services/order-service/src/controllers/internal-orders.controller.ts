@@ -1,4 +1,4 @@
-import { Controller, DefaultValuePipe, ForbiddenException, Get, Param, ParseUUIDPipe, ParseIntPipe, Query, Req, UseGuards } from '@nestjs/common';
+import { BadRequestException, Controller, DefaultValuePipe, ForbiddenException, Get, Param, ParseUUIDPipe, ParseIntPipe, Query, Req, UseGuards } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
 import { JwtAuthGuard, Roles, RolesGuard, UserRole } from '@food-delivery/shared';
 import { OrdersRepository } from '../repositories/orders.repository';
@@ -29,6 +29,23 @@ export class InternalOrdersController {
    * kitchen longer than the board's threshold. Lean rows: the board draws the queue, identities stay
    * out (short ids on the panel).
    */
+  /**
+   * Faz 3.3 (#220): payment-service's finance views read the platform commission per Istanbul
+   * day. Order-day based (the fee split is fixed at checkout, before any payment timing).
+   */
+  @Get('finance/commission-daily')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.SYSTEM)
+  async commissionDaily(
+    @Query('from') from: string,
+    @Query('to') to: string,
+    @Req() request: { user?: { sub?: string } },
+  ): Promise<{ days: { date: string; commissionTotal: string; orderCount: number }[] }> {
+    if (request.user?.sub !== 'system:payment-service') throw new ForbiddenException('Only payment-service reads the commission');
+    const { fromIso, toIso } = financeRange(from, to);
+    return { days: await this.orders.findCommissionDaily(fromIso, toIso) };
+  }
+
   @Get('ops/stuck-in-kitchen')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.SYSTEM)
@@ -49,4 +66,16 @@ export class InternalOrdersController {
       })),
     };
   }
+}
+
+/** #220: a finance range is at most 31 days; both ends resolve to ISO stamps. */
+export function financeRange(from: string, to: string): { fromIso: string; toIso: string } {
+  const fromDate = new Date(from);
+  const toDate = new Date(to);
+  if (Number.isNaN(fromDate.getTime()) || Number.isNaN(toDate.getTime())) {
+    throw new BadRequestException('from/to must be ISO dates');
+  }
+  const spanMs = toDate.getTime() - fromDate.getTime();
+  if (spanMs < 0 || spanMs > 32 * 24 * 3600_000) throw new BadRequestException('from/to must span at most 31 days');
+  return { fromIso: fromDate.toISOString(), toIso: toDate.toISOString() };
 }

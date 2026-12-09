@@ -15,6 +15,8 @@ export class PaymentsRepository {
   constructor(
     @InjectRepository(Payment)
     private readonly repo: Repository<Payment>,
+    @InjectRepository(Refund)
+    private readonly refunds: Repository<Refund>,
   ) {}
 
   findById(id: string): Promise<Payment | null> {
@@ -31,6 +33,41 @@ export class PaymentsRepository {
     return this.repo.findOne({
       where: { orderId, status: In([...ACTIVE_PAYMENT_STATUSES]) },
     });
+  }
+
+  /** #220: completed money in per Istanbul day (gross volume), for the finance views. */
+  async findPaidDaily(fromIso: string, toIso: string): Promise<{ date: string; paidCount: number; grossTotal: string }[]> {
+    return (await this.repo.query(
+      `SELECT to_char(("p"."createdAt" AT TIME ZONE 'Europe/Istanbul')::date, 'YYYY-MM-DD') AS "date",
+              count(*)::int AS "paidCount",
+              COALESCE(sum("p"."amount"), 0)::text AS "grossTotal"
+        FROM "payments" "p"
+        WHERE "p"."status" = 'COMPLETED'
+          AND "p"."createdAt" >= (date_trunc('day', $1::timestamptz AT TIME ZONE 'Europe/Istanbul') AT TIME ZONE 'Europe/Istanbul')
+          AND "p"."createdAt" <  (date_trunc('day', $2::timestamptz AT TIME ZONE 'Europe/Istanbul') AT TIME ZONE 'Europe/Istanbul') + interval '1 day'
+        GROUP BY 1 ORDER BY 1`,
+      [fromIso, toIso],
+    )) as { date: string; paidCount: number; grossTotal: string }[];
+  }
+
+  /** #220: refunded money out per Istanbul day. */
+  async findRefundsDaily(fromIso: string, toIso: string): Promise<{ date: string; refundCount: number; refundTotal: string }[]> {
+    return (await this.repo.query(
+      `SELECT to_char(("r"."createdAt" AT TIME ZONE 'Europe/Istanbul')::date, 'YYYY-MM-DD') AS "date",
+              count(*)::int AS "refundCount",
+              COALESCE(sum("r"."amount"), 0)::text AS "refundTotal"
+        FROM "refunds" "r"
+        WHERE "r"."createdAt" >= (date_trunc('day', $1::timestamptz AT TIME ZONE 'Europe/Istanbul') AT TIME ZONE 'Europe/Istanbul')
+          AND "r"."createdAt" <  (date_trunc('day', $2::timestamptz AT TIME ZONE 'Europe/Istanbul') AT TIME ZONE 'Europe/Istanbul') + interval '1 day'
+        GROUP BY 1 ORDER BY 1`,
+      [fromIso, toIso],
+    )) as { date: string; refundCount: number; refundTotal: string }[];
+  }
+
+  /** #220: the refunds list, newest first, with the who and the why. */
+  async findRefundsForStaff(page: number, limit: number): Promise<{ items: Refund[]; total: number }> {
+    const [items, total] = await this.refunds.findAndCount({ order: { createdAt: 'DESC' }, skip: (page - 1) * limit, take: limit });
+    return { items, total };
   }
 
   findByIdempotencyKey(customerId: string, idempotencyKey: string): Promise<Payment | null> {
