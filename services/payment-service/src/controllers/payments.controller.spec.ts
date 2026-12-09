@@ -4,6 +4,7 @@ import { JwtModule, JwtService } from '@nestjs/jwt';
 import { AllExceptionsFilter, KafkaProducerService, PaymentStatus, UserRole } from '@food-delivery/shared';
 import { PaymentsController } from './payments.controller';
 import { PaymentsService, SIMULATE_FAILURE_DISABLED } from '../services/payments.service';
+import { SimulatedPaymentProvider } from '../providers/simulated.provider';
 import { PaymentsRepository } from '../repositories/payments.repository';
 import { OrderServiceClient } from '../common/order-service.client';
 
@@ -42,6 +43,7 @@ const payments = {
           { updateOrderStatus: jest.fn() } as unknown as OrderServiceClient,
           { paymentSuccessRate: 1, paymentTestHooks: false, processingTimeoutMs: 60_000, processingAbandonMs: 900_000 } as never,
           { publish: jest.fn() } as unknown as KafkaProducerService,
+          new SimulatedPaymentProvider(1),
         ),
     },
   ],

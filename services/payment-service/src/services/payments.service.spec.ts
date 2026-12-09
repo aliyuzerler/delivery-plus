@@ -232,6 +232,18 @@ describe('PaymentsService', () => {
   let orderClient: jest.Mocked<OrderServiceClient>;
   let kafka: { publish: jest.Mock };
 
+  // Sahte sağlayıcı: outcome'u test başına ayarlanır; varsayılan başarı (config.paymentSuccessRate=0.9
+  // yerine deterministik olsun diye alay üzerinden).
+  const simulatedProvider = {
+    name: 'simulator' as const,
+    outcome: { succeeded: true, providerPaymentId: 'sim_test' },
+    charge: jest.fn(),
+    refund: jest.fn().mockResolvedValue({ succeeded: true, providerRefundId: 'simref_test' }),
+    initialize3ds: jest.fn(),
+    complete3ds: jest.fn(),
+    verifyWebhook: jest.fn(),
+  };
+
   // The test hooks are on here, as on the test stack: most cases force an outcome with simulateFailure.
   const config = { paymentSuccessRate: 0.9, paymentTestHooks: true, processingTimeoutMs: 60_000, processingAbandonMs: 900_000 } as never;
 
@@ -258,12 +270,23 @@ describe('PaymentsService', () => {
       updateOrderStatus: jest.fn().mockResolvedValue(undefined),
     } as unknown as jest.Mocked<OrderServiceClient>;
     kafka = { publish: jest.fn().mockResolvedValue(undefined) };
+    simulatedProvider.outcome = { succeeded: true, providerPaymentId: 'sim_test' };
+    // Gerçek SimulatedPaymentProvider gibi: #201 kancası sadece test yığınlarında, sağlayıcıda.
+    simulatedProvider.charge.mockReset().mockImplementation(async (req: { simulatedOutcome?: 'succeed' | 'fail' }) =>
+      req.simulatedOutcome === 'fail'
+        ? { succeeded: false, refusalReason: 'Simulated payment decline' }
+        : req.simulatedOutcome === 'succeed'
+          ? { succeeded: true, providerPaymentId: 'sim_test' }
+          : simulatedProvider.outcome,
+    );
+    simulatedProvider.refund.mockClear().mockResolvedValue({ succeeded: true, providerRefundId: 'simref_test' });
 
     service = new PaymentsService(
       payments as unknown as PaymentsRepository,
       orderClient,
       config,
       kafka as unknown as KafkaProducerService,
+      simulatedProvider,
     );
   });
 
@@ -455,6 +478,7 @@ describe('PaymentsService', () => {
         orderClient,
         { paymentSuccessRate: 1, paymentTestHooks: false, processingTimeoutMs: 60_000, processingAbandonMs: 900_000 } as never,
         kafka as unknown as KafkaProducerService,
+        simulatedProvider,
       );
 
     it.each([false, true])('refuses simulateFailure: %s with 400 when PAYMENT_TEST_HOOKS is off, before touching the payment', async (simulateFailure) => {

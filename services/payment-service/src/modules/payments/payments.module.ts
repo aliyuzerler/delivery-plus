@@ -10,6 +10,9 @@ import { PaymentsController } from '../../controllers/payments.controller';
 import { OrderServiceClient } from '../../common/order-service.client';
 import { SystemTokenService } from '../../common/system-token.service';
 import { APP_CONFIG, AppConfig } from '../../config/app-config';
+import { PAYMENT_PROVIDER, PaymentProvider } from '../../providers/payment-provider';
+import { SimulatedPaymentProvider } from '../../providers/simulated.provider';
+import { IyzipicoProvider } from '../../providers/iyzipico.provider';
 
 @Module({
   imports: [
@@ -20,6 +23,21 @@ import { APP_CONFIG, AppConfig } from '../../config/app-config';
     }),
   ],
   controllers: [PaymentsController],
-  providers: [PaymentsService, RefundWorkerService, PaymentsRepository, OrderServiceClient, SystemTokenService],
+  providers: [
+    PaymentsService,
+    RefundWorkerService,
+    PaymentsRepository,
+    OrderServiceClient,
+    SystemTokenService,
+    {
+      // Faz 2 (#223): the selected provider behind one port; selection rules live in app-config.
+      provide: PAYMENT_PROVIDER,
+      useFactory: (config: AppConfig): PaymentProvider => {
+        if (config.paymentProvider === 'iyzico') return new IyzipicoProvider(config);
+        return new SimulatedPaymentProvider(config.paymentSuccessRate);
+      },
+      inject: [APP_CONFIG],
+    },
+  ],
 })
 export class PaymentsModule {}

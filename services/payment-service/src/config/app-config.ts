@@ -10,6 +10,15 @@ export interface AppConfig {
   /** #202: signs/verifies service-to-service SYSTEM tokens; required in production (see loadSystemJwtSecret). */
   systemJwtSecret: string;
   orderServiceUrl: string;
+  /**
+   * Faz 2 / ADR-003 (#223): the provider that moves money. 'simulator' only in test/dev (or a
+   * closed demo with PAYMENT_SIMULATOR_IN_PRODUCTION=true); production defaults to 'iyzico'.
+   */
+  paymentProvider: 'simulator' | 'iyzico';
+  /** iyzipico (iyzico) REST credentials; required when the provider is 'iyzico'. */
+  iyzicoApiKey?: string;
+  iyzicoSecretKey?: string;
+  iyzicoBaseUrl: string;
   /** Share of simulated payments that succeed. Always 1 unless test hooks are on (#201). */
   paymentSuccessRate: number;
   /** #201: accept the `simulateFailure` test hook on POST /payments/:id/process. Test stacks only. */
@@ -27,27 +36,51 @@ export interface AppConfig {
 const isTrue = (value: string | undefined): boolean => (value ?? '').trim().toLowerCase() === 'true';
 
 /**
- * #201: the payment provider is a simulator, so:
- * - production refuses to start with it unless PAYMENT_SIMULATOR_IN_PRODUCTION=true (a closed demo),
- *   until a real provider exists (#224);
- * - the `simulateFailure` test hook and random declines (PAYMENT_SUCCESS_RATE < 1) need
- *   PAYMENT_TEST_HOOKS=true, which only the test and E2E Compose stacks set, and never production.
- * Modeled on user-service's SMS_PROVIDER=test guard.
+ * #201 + Faz 2 (#223): the simulator is one selectable provider now. Production defaults to a
+ * real one (iyzipico, ADR-003) and only starts with the simulator when that is an explicit
+ * closed-demo decision (PAYMENT_SIMULATOR_IN_PRODUCTION=true). The `simulateFailure` hook and
+ * random declines (PAYMENT_SUCCESS_RATE < 1) still need PAYMENT_TEST_HOOKS=true, which only the
+ * test and E2E Compose stacks set, and never production.
  */
 export function loadSimulatorConfig(
   nodeEnv: string,
   env: NodeJS.ProcessEnv = process.env,
-): Pick<AppConfig, 'paymentSuccessRate' | 'paymentTestHooks' | 'simulatorInProduction'> {
+): Pick<AppConfig, 'paymentProvider' | 'iyzicoApiKey' | 'iyzicoSecretKey' | 'iyzicoBaseUrl' | 'paymentSuccessRate' | 'paymentTestHooks' | 'simulatorInProduction'> {
   const paymentTestHooks = isTrue(env.PAYMENT_TEST_HOOKS);
   const simulatorAllowed = isTrue(env.PAYMENT_SIMULATOR_IN_PRODUCTION);
+
+  const rawProvider = env.PAYMENT_PROVIDER?.trim();
+  const paymentProvider = (rawProvider as AppConfig['paymentProvider'] | undefined) ?? (nodeEnv === 'production' ? 'iyzico' : 'simulator');
+  if (paymentProvider !== 'simulator' && paymentProvider !== 'iyzico') {
+    throw new Error(`PAYMENT_PROVIDER must be "simulator" or "iyzico", got "${rawProvider}"`);
+  }
+  const iyzicoBaseUrl = env.IYZICO_BASE_URL?.trim() || (nodeEnv === 'production' ? 'https://api.iyzipay.com' : 'https://sandbox-api.iyzipay.com');
+  if (paymentProvider === 'iyzico') {
+    const iyzicoApiKey = env.IYZICO_API_KEY?.trim();
+    const iyzicoSecretKey = env.IYZICO_SECRET_KEY?.trim();
+    if (!iyzicoApiKey || !iyzicoSecretKey) {
+      throw new Error('PAYMENT_PROVIDER=iyzico needs IYZICO_API_KEY and IYZICO_SECRET_KEY');
+    }
+    if (nodeEnv !== 'production' && iyzicoBaseUrl === 'https://api.iyzipay.com') {
+      throw new Error('Refusing the live iyzipico base URL outside production: set IYZICO_BASE_URL to the sandbox');
+    }
+    if (nodeEnv === 'production' && iyzicoBaseUrl !== 'https://api.iyzipay.com') {
+      throw new Error('IYZICO_BASE_URL must be https://api.iyzipay.com in production');
+    }
+    if (paymentTestHooks) {
+      throw new Error('PAYMENT_TEST_HOOKS=true is for isolated test environments and cannot run in production');
+    }
+    return { paymentProvider, iyzicoApiKey, iyzicoSecretKey, iyzicoBaseUrl, paymentSuccessRate: 1, paymentTestHooks, simulatorInProduction: false };
+  }
+
   if (nodeEnv === 'production') {
     if (paymentTestHooks) {
       throw new Error('PAYMENT_TEST_HOOKS=true is for isolated test environments and cannot run in production');
     }
     if (!simulatorAllowed) {
       throw new Error(
-        'payment-service only has a simulated payment provider and refuses to start in production. ' +
-          'Set PAYMENT_SIMULATOR_IN_PRODUCTION=true only for a closed demo.',
+        'PAYMENT_PROVIDER=simulator moves no money and is not allowed in production. ' +
+          'Use the real provider (PAYMENT_PROVIDER=iyzico) or set PAYMENT_SIMULATOR_IN_PRODUCTION=true only for a closed demo.',
       );
     }
   }
@@ -64,7 +97,13 @@ export function loadSimulatorConfig(
     );
   }
 
-  return { paymentSuccessRate, paymentTestHooks, simulatorInProduction: nodeEnv === 'production' && simulatorAllowed };
+  return {
+    paymentProvider,
+    iyzicoBaseUrl,
+    paymentSuccessRate,
+    paymentTestHooks,
+    simulatorInProduction: nodeEnv === 'production' && simulatorAllowed,
+  };
 }
 
 export function loadConfig(): AppConfig {

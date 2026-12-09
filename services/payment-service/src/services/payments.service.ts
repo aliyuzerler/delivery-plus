@@ -22,6 +22,7 @@ import { OrderDto, OrderServiceClient } from '../common/order-service.client';
 import { APP_CONFIG, AppConfig } from '../config/app-config';
 import { CreatePaymentDto } from '../dto/create-payment.dto';
 import { ProcessPaymentDto } from '../dto/process-payment.dto';
+import { PAYMENT_PROVIDER, PaymentProvider } from '../providers/payment-provider';
 import { ACTIVE_PAYMENT_STATUSES, Payment, UQ_PAYMENTS_ACTIVE_ORDER } from '../entities/payment.entity';
 import { v5 as uuidv5 } from 'uuid';
 import { randomUUID } from 'crypto';
@@ -92,6 +93,7 @@ export class PaymentsService {
     private readonly orderClient: OrderServiceClient,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
     private readonly kafkaProducer: KafkaProducerService,
+    @Inject(PAYMENT_PROVIDER) private readonly provider: PaymentProvider,
   ) {}
 
   /**
@@ -220,11 +222,22 @@ export class PaymentsService {
    * instead of charging again, so a taken-over claim can never charge twice (docs/services/payment-service.md).
    */
   private async settle(paymentId: string, token: string, simulateFailure?: boolean): Promise<Payment> {
-    const succeeded = this.simulateOutcome(simulateFailure);
+    // Faz 2 (#223): whoever moves money is behind the PaymentProvider port. A throw (network) leaves
+    // the payment PROCESSING for a retry or takeover (#18); the outcome is the provider's answer.
+    const payment = await this.findOrThrow(paymentId);
+    const outcome = await this.provider.charge({
+      paymentId,
+      orderId: payment.orderId,
+      customerId: payment.customerId,
+      amount: payment.amount,
+      currency: 'TRY',
+      simulatedOutcome: simulateFailure === undefined ? undefined : simulateFailure ? 'fail' : 'succeed',
+    });
+    const succeeded = outcome.succeeded;
     const target = succeeded ? PaymentStatus.COMPLETED : PaymentStatus.FAILED;
     this.assertTransition(PaymentStatus.PROCESSING, target);
 
-    const settled = await this.payments.settleProcessing(paymentId, token, target, succeeded ? undefined : 'Simulated payment decline');
+    const settled = await this.payments.settleProcessing(paymentId, token, target, succeeded ? undefined : outcome.refusalReason);
     if (!settled) {
       const current = await this.findOrThrow(paymentId);
       if (this.isSettled(current.status)) return this.completeSideEffects(current);
@@ -334,6 +347,20 @@ export class PaymentsService {
 
   /** Refunds the whole payment once, then publishes payment.refunded (also on a repeat, if still owed). */
   private async refundPayment(payment: Payment, details: RefundDetails): Promise<Payment> {
+    if (payment.status === PaymentStatus.COMPLETED) {
+      // Faz 2 (#223): the provider must actually refund, idempotently by payment id, before the
+      // platform records it. A refusal keeps the payment COMPLETED and is reported to the caller.
+      const refund = await this.provider.refund({
+        paymentId: payment.id,
+        orderId: payment.orderId,
+        amount: payment.amount,
+        currency: 'TRY',
+        reason: details.reason,
+      });
+      if (!refund.succeeded) {
+        throw new BadRequestError(`The payment provider refused the refund: ${refund.refusalReason ?? 'unknown reason'}`);
+      }
+    }
     const outcome = await this.payments.refundOnce(payment.id, details);
     if (outcome === 'missing') throw new NotFoundError(`Payment ${payment.id} not found`);
     const current = await this.findOrThrow(payment.id);
@@ -481,11 +508,6 @@ export class PaymentsService {
     }
   }
 
-  private simulateOutcome(forceFailure?: boolean): boolean {
-    if (forceFailure === true) return false;
-    if (forceFailure === false) return true;
-    return Math.random() < this.config.paymentSuccessRate;
-  }
 
   private async findOrThrow(id: string): Promise<Payment> {
     const payment = await this.payments.findById(id);
