@@ -115,7 +115,9 @@ weed_start() {
   [ -f /tmp/seaweed-config/s3.json ] || cat > /tmp/seaweed-config/s3.json <<'EOF'
 {"identities":[{"name":"delivery-plus","credentials":[{"accessKey":"minioadmin","secretKey":"minioadmin"}],"actions":["Admin","Read","Write","List","Tagging"]}]}
 EOF
-  nohup "$WEED" server -dir=/tmp/seaweed-data -s3 -s3.port=9000 -s3.config=/tmp/seaweed-config/s3.json > /tmp/logs/seaweed.log 2>&1 &
+  # -volume.max: the default is 8, and every e2e run opens new volumes on both collections
+  # (the private documents + the menu photos), so the server ran out and S3 answered 500s.
+  nohup "$WEED" server -dir=/tmp/seaweed-data -s3 -s3.port=9000 -s3.config=/tmp/seaweed-config/s3.json -volume.max=256 > /tmp/logs/seaweed.log 2>&1 &
   for i in $(seq 1 15); do sleep 2; ss -tln 2>/dev/null | grep -q ":9000 " && break; done
   for b in delivery-plus-media delivery-plus-private; do
     echo "s3.bucket.create -name $b" | timeout 20 "$WEED" shell > /dev/null 2>&1

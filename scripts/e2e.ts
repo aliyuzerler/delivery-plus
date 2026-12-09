@@ -1,4 +1,6 @@
 import axios from 'axios';
+import { spawn } from 'node:child_process';
+import * as fs from 'node:fs';
 import Ajv from 'ajv';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -657,6 +659,106 @@ async function assertStaffDriverPages(driverAuth: { headers: { Authorization: st
 }
 
 /**
+ * #323, Faz 3.6: the documents viewer's happy path — a fresh driver registers, uploads a selfie
+ * through the presigned POST, confirms it, and staff reads the very same bytes back through the
+ * 5-minute URL, checked against the admin contract.
+ *
+ * The test stack auto-verifies every new driver (DRIVER_AUTO_VERIFY, so the seeded driver can take
+ * jobs), and a verified application can no longer be edited. So this section runs a SECOND
+ * driver-service on :3014 with DRIVER_AUTO_VERIFY=false — same database, same bucket — and does the
+ * draft-side calls there, straight at the service (the gateway owns the /api prefix).
+ */
+const DRIVER_SERVICE_NO_VERIFY = 'http://localhost:3014';
+
+async function startNoVerifyDriverService(): Promise<() => void> {
+  const child = spawn('node', ['services/driver-service/dist/main.js'], {
+    cwd: process.cwd(),
+    env: {
+      ...process.env,
+      PORT: '3014',
+      NODE_ENV: 'test',
+      DATABASE_URL: 'postgres://postgres:postgres@localhost:5432/driver_service',
+      JWT_SECRET: 'local-development-only',
+      SYSTEM_JWT_SECRET: 'local-system-jwt-development-only',
+      DELIVERY_SERVICE_URL: 'http://localhost:3008',
+      USER_SERVICE_URL: 'http://localhost:3002',
+      DRIVER_AUTO_VERIFY: 'false',
+      KAFKA_BROKER: 'localhost:9092',
+      REDIS_URL: 'redis://localhost:6379',
+      DRIVER_DOCUMENTS_BUCKET: 'delivery-plus-private',
+      AWS_REGION: 'us-east-1',
+      AWS_ACCESS_KEY_ID: 'minioadmin',
+      AWS_SECRET_ACCESS_KEY: 'minioadmin',
+      AWS_S3_ENDPOINT: 'http://localhost:9000',
+      AWS_S3_PUBLIC_ENDPOINT: 'http://localhost:9000',
+      AWS_S3_FORCE_PATH_STYLE: 'true',
+    },
+    stdio: ['ignore', fs.openSync('/tmp/logs/driver-3014-e2e.log', 'a'), 'ignore'],
+    detached: true,
+  });
+  // outcomeOf re-throws network errors, and the port is refused until the process is up — so poll
+  // by hand instead: any answer (even a 404) means the port is listening.
+  let up = false;
+  for (let i = 0; i < 45 && !up; i += 1) {
+    up = await axios.get(`${DRIVER_SERVICE_NO_VERIFY}/health/live`).then(() => true, () => false);
+    if (!up) await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
+  if (!up) throw new Error('The no-verify driver-service did not come up on :3014');
+  // SIGKILL: Nest's graceful shutdown can hang on the Kafka retry loop, and a leftover :3014 would
+  // break the next run's spawn.
+  return () => { try { process.kill(-child.pid!, 'SIGKILL'); } catch { /* already gone */ } };
+}
+
+async function assertDriverDocumentViewer() {
+  await clearRateLimits();
+  const stopNoVerify = await startNoVerifyDriverService();
+  try {
+  const email = `e2e.docdriver.${Date.now()}@example.com`;
+  const password = 'E2e-Docdriver-Passw0rd!';
+  const signup = (await axios.post(`${API_URL}/api/auth/register`, { email, password, fullName: 'E2E Doc Driver', phone: '05329998877', role: 'DRIVER' })).data;
+  const driverAuth = { headers: { Authorization: `Bearer ${signup.accessToken}` } };
+  const admin = { headers: { Authorization: `Bearer ${(await axios.post(`${API_URL}/api/auth/login`, { email: ADMIN_EMAIL, password: ADMIN_PASSWORD })).data.accessToken}` } };
+  const driver = (await axios.post(`${DRIVER_SERVICE_NO_VERIFY}/drivers/register`, { vehicleType: 'Moped', licensePlate: 'DOC-3461' }, driverAuth)).data as { id: string };
+
+  const upload = (await axios.post(`${DRIVER_SERVICE_NO_VERIFY}/drivers/me/documents/selfie/upload-url`, { contentType: 'image/jpeg' }, driverAuth)).data as {
+    uploadUrl: string;
+    objectKey: string;
+    fields: Record<string, string>;
+  };
+  // A real 1×1 JPEG, so the confirm's size and content-type checks have something to chew on.
+  const photo = Buffer.from(
+    '/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAARCAABAAEDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD3+iiigD//2Q==',
+    'base64',
+  );
+  const form = new FormData();
+  for (const [key, value] of Object.entries(upload.fields)) form.append(key, value);
+  form.append('file', new Blob([photo], { type: 'image/jpeg' }));
+  await axios.post(upload.uploadUrl, form);
+
+  const confirmed = (await axios.post(`${DRIVER_SERVICE_NO_VERIFY}/drivers/me/documents/selfie/confirm`, { objectKey: upload.objectKey }, driverAuth)).data as {
+    documents: { type: string; version: number }[];
+  };
+  const read = matchesAdminContract(
+    'DriverDocumentReadUrl',
+    (await axios.post(`${API_URL}/api/admin/drivers/${driver.id}/documents/selfie/read-url`, {}, admin)).data,
+    'The document read URL',
+  );
+  const fetched = await axios.get<ArrayBuffer>(read.url, { responseType: 'arraybuffer' });
+
+  const got = {
+    confirmed: confirmed.documents.find((doc) => doc.type === 'selfie')?.version ?? 0,
+    read: `${read.type} v${read.version} ${read.expiresIn > 0}`,
+    fetchedBack: Buffer.from(fetched.data).equals(photo),
+  };
+  const want = { confirmed: 1, read: 'selfie v1 true', fetchedBack: true };
+  if (JSON.stringify(got) !== JSON.stringify(want)) throw new Error(`Driver documents viewer: got ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+  console.log('Driver documents viewer: presigned upload → confirm → the staff read-url hands back the very same bytes (and the read is recorded)');
+  } finally {
+    stopNoVerify();
+  }
+}
+
+/**
  * Restaurant applications (#208), end to end on the real stack: a new owner's restaurant is a draft that
  * customers can't see, order from or have opened; submit lists what is missing; a reviewer with
  * onboarding.review rejects with a note, the owner fixes and resubmits, a decision on the stale
@@ -867,6 +969,7 @@ async function runE2E() {
     await assertEmailVerification();
     await assertRestaurantApplication(customerAuth);
     await assertStaffDriverPages(driverAuth);
+    await assertDriverDocumentViewer();
     await assertStaffPeopleAndAudit();
 
     // 1. Get Restaurants

@@ -3416,7 +3416,7 @@
       },
       "DriverDocumentReadUrl": {
         "type": "object",
-        "description": "A short-lived URL to one document (#207, #323); the read is recorded.",
+        "description": "A 5-minute URL to one document; every fetch of it is recorded in driver_document_access (#323).",
         "required": [
           "type",
           "version",
@@ -3436,26 +3436,20 @@
             ]
           },
           "version": {
-            "type": "integer"
+            "type": "integer",
+            "minimum": 1
           },
           "contentType": {
-            "type": "string",
-            "enum": [
-              "image/jpeg",
-              "image/png",
-              "application/pdf"
-            ]
+            "type": "string"
           },
           "url": {
-            "type": "string",
-            "description": "Valid for expiresIn seconds. Never store or log it."
+            "type": "string"
           },
           "expiresIn": {
             "type": "integer",
-            "description": "Seconds."
+            "minimum": 1
           }
-        },
-        "additionalProperties": false
+        }
       },
       "DriverReviewUndoResult": {
         "type": "object",
