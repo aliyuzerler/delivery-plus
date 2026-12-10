@@ -1668,6 +1668,94 @@
         ]
       }
     },
+    "/api/restaurants/{id}/working-hours": {
+      "get": {
+        "summary": "The restaurant's weekly working hours (owner); empty when none are configured",
+        "tags": [
+          "restaurants"
+        ],
+        "operationId": "restaurants_get_api_restaurants_id_working_hours",
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid JWT"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "put": {
+        "summary": "Replace the weekly working hours (owner); 7 rows, Monday first, Istanbul wall-clock",
+        "tags": [
+          "restaurants"
+        ],
+        "operationId": "restaurants_put_api_restaurants_id_working_hours",
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid JWT"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
     "/api/restaurants/{id}/delivery-radius": {
       "patch": {
         "summary": "Set a restaurant delivery radius (admin only)",
@@ -6404,6 +6492,41 @@
                 },
                 "radiusKm": {
                   "type": "number"
+                }
+              }
+            }
+          },
+          "isOpenNow": {
+            "type": "boolean",
+            "description": "Faz 5.2: false when the weekly hours say closed right now (Istanbul time); absent from an older backend = the status flag alone."
+          },
+          "workingHours": {
+            "type": "array",
+            "description": "Faz 5.2: the weekly hours, Monday first; absent when none are configured.",
+            "items": {
+              "type": "object",
+              "required": [
+                "day",
+                "opens",
+                "closes",
+                "isOpen"
+              ],
+              "properties": {
+                "day": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 6
+                },
+                "opens": {
+                  "type": "string",
+                  "example": "09:00"
+                },
+                "closes": {
+                  "type": "string",
+                  "example": "23:00"
+                },
+                "isOpen": {
+                  "type": "boolean"
                 }
               }
             }

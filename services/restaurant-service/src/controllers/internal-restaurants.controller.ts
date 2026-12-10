@@ -3,6 +3,8 @@ import { ApiExcludeController } from '@nestjs/swagger';
 import { JwtAuthGuard, Roles, RolesGuard, UserRole } from '@food-delivery/shared';
 import { RestaurantsRepository } from '../repositories/restaurants.repository';
 import { ZonesRepository } from '../repositories/zones.repository';
+import { WorkingHoursRepository } from '../repositories/working-hours.repository';
+import { isOpenNow } from '@food-delivery/shared';
 import { InternalAuthGuard } from '../guards/internal-auth.guard';
 import { PayoutProfilesRepository } from '../repositories/payout-profiles.repository';
 
@@ -20,6 +22,7 @@ export class InternalRestaurantsController {
     private readonly restaurants: RestaurantsRepository,
     private readonly profiles: PayoutProfilesRepository,
     private readonly zonesRepo: ZonesRepository,
+    private readonly workingHours: WorkingHoursRepository,
   ) {}
 
   /**
@@ -45,6 +48,26 @@ export class InternalRestaurantsController {
       zone: zone
         ? { id: zone.id, name: zone.name, deliveryFee: zone.deliveryFee, latitude: zone.latitude, longitude: zone.longitude, radiusKm: Number(zone.radiusKm) }
         : null,
+    };
+  }
+
+  /**
+   * Faz 5.2: is the restaurant open to new orders right now? The status flag (#286) and the
+   * weekly hours (Istanbul wall-clock) both apply; hours win only when a week is configured.
+   * HMAC-signed internal request (the ownership-check pattern) so order-service can gate
+   * checkout by the same rule the public list shows.
+   */
+  @Get(':id/open')
+  @UseGuards(InternalAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  async isOpenNow(@Param('id', new ParseUUIDPipe()) id: string): Promise<{ open: boolean; status: string; workingHoursConfigured: boolean }> {
+    const restaurant = await this.restaurants.findById(id);
+    if (!restaurant) throw new NotFoundException(`Restaurant ${id} not found`);
+    const week = await this.workingHours.ofRestaurant(id);
+    return {
+      open: week.length ? isOpenNow(week) : restaurant.status === 'OPEN',
+      status: restaurant.status,
+      workingHoursConfigured: week.length > 0,
     };
   }
 

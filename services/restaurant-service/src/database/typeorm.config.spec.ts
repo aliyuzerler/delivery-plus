@@ -2,6 +2,7 @@ import { join } from 'node:path';
 import { QueryRunner } from 'typeorm';
 import { Restaurant } from '../entities/restaurant.entity';
 import { DeliveryZone, RestaurantDeliveryZone } from '../entities/delivery-zone.entity';
+import { RestaurantWorkingHours } from '../entities/restaurant-working-hours.entity';
 import defaultDataSource from './data-source';
 import { InitialSchema1700000000000 } from './migrations/001-initial-schema';
 import { RestaurantLocationDeliveryRadius1700000000003 } from './migrations/004-restaurant-location-delivery-radius';
@@ -20,11 +21,11 @@ describe('buildTypeOrmConfig', () => {
   });
 
   it('builds a production-safe PostgreSQL configuration', () => {
-    const config = buildTypeOrmConfig(databaseUrl, [Restaurant, DeliveryZone, RestaurantDeliveryZone]);
+    const config = buildTypeOrmConfig(databaseUrl, [Restaurant, DeliveryZone, RestaurantDeliveryZone, RestaurantWorkingHours]);
     expect(config).toMatchObject({
       type: 'postgres',
       url: databaseUrl,
-      entities: [Restaurant, DeliveryZone, RestaurantDeliveryZone],
+      entities: [Restaurant, DeliveryZone, RestaurantDeliveryZone, RestaurantWorkingHours],
       synchronize: false,
       migrationsRun: false,
       logging: false,
@@ -60,7 +61,7 @@ describe('AppDataSource', () => {
   it('wires the service entity without connecting or enabling implicit schema changes', () => {
     const entities = AppDataSource.options.entities as Array<{ name?: string }>;
     expect(defaultDataSource).toBe(AppDataSource);
-    expect(entities.map((entity) => entity.name)).toEqual(['Restaurant', 'DeliveryZone', 'RestaurantDeliveryZone', 'RestaurantReview']);
+    expect(entities.map((entity) => entity.name)).toEqual(['Restaurant', 'DeliveryZone', 'RestaurantDeliveryZone', 'RestaurantWorkingHours', 'RestaurantReview']);
     expect(AppDataSource.options.synchronize).toBe(false);
     expect(AppDataSource.options.migrationsRun).toBe(false);
     expect(AppDataSource.isInitialized).toBe(false);

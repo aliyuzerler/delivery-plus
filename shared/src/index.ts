@@ -10,6 +10,7 @@ export * from './utils/currency';
 export * from './utils/turkish-national-id';
 export * from './utils/pii-mask';
 export * from './utils/geo';
+export * from './utils/working-hours';
 export * from './utils/typeorm-safety';
 export * from './nest/auth/jwt-payload.interface';
 export * from './nest/auth/jwt-auth.guard';

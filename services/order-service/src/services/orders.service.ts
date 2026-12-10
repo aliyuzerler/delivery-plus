@@ -226,6 +226,12 @@ export class OrdersService implements OnModuleInit {
     if (restaurant.status !== RestaurantStatus.OPEN) {
       throw new RestaurantUnavailableError(restaurant.status);
     }
+    // Faz 5.2: the weekly hours (Istanbul wall-clock) also gate checkout. Hours win over the
+    // status flag when configured; a null answer (older restaurant-service) keeps #286 alone.
+    const openByHours = await this.restaurantClient.isOpenNowInternal(restaurant.id);
+    if (openByHours === false) {
+      throw new RestaurantUnavailableError(RestaurantStatus.CLOSED);
+    }
 
     const delivery = await this.resolveDeliveryAddress(checkout, authHeader);
     if (

@@ -38,11 +38,7 @@ describe('admin restaurants DTOs (#214)', () => {
 describe('InternalRestaurantsController (#214)', () => {
   const restaurants = { findByOwner: jest.fn().mockResolvedValue([{ id: 'r1', vkn: 'x' }]) };
   const profiles = { findByRestaurantId: jest.fn() };
-  const controller = new InternalRestaurantsController(
-    restaurants as never,
-    profiles as never,
-    {} as never,
-  );
+  const controller = new InternalRestaurantsController(restaurants as never, profiles as never, {} as never, {} as never);
 
   it('is SYSTEM-only, gives user-service the ids, and refuses other services', async () => {
     expect(new Reflector().get(ROLES_KEY, InternalRestaurantsController.prototype.byOwner)).toEqual([UserRole.SYSTEM]);
@@ -54,7 +50,7 @@ describe('InternalRestaurantsController (#214)', () => {
 describe('InternalRestaurantsController.settlement (Faz 2.4 / ADR-003)', () => {
   const restaurants = { findByOwner: jest.fn() };
   const profiles = { findByRestaurantId: jest.fn() };
-  const controller = new InternalRestaurantsController(restaurants as never, profiles as never, {} as never);
+  const controller = new InternalRestaurantsController(restaurants as never, profiles as never, {} as never, {} as never);
   const asPaymentService = { user: { sub: 'system:payment-service' } };
 
   it('is SYSTEM-only and payment-service-only', () => {

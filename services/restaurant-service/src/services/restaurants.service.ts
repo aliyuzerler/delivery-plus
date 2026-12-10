@@ -1,9 +1,11 @@
 import { EntityManager } from 'typeorm';
 import { Inject, Injectable } from '@nestjs/common';
 import {
+  BadRequestError,
   CacheService,
   ForbiddenError,
   NotFoundError,
+  isOpenNow,
   PaginatedResult,
   RestaurantStatus,
   S3StorageService,
@@ -21,6 +23,10 @@ import { Restaurant, RestaurantApprovalStatus } from '../entities/restaurant.ent
 import { RestaurantReview } from '../entities/restaurant-review.entity';
 import { MenuServiceClient } from '../common/menu-service.client';
 import { ZonesRepository } from '../repositories/zones.repository';
+import { WorkingHoursRepository, type WorkingHoursRow } from '../repositories/working-hours.repository';
+import { UpdateWorkingHoursDto } from '../dto/working-hours.dto';
+import { isWorkingHoursTime } from '@food-delivery/shared';
+import type { WorkingDay } from '@food-delivery/shared';
 import { NotInReviewError, OwnerHasRestaurantError, SUBMITTABLE } from '../repositories/restaurants.repository';
 import { ReviewRestaurantApplicationDto } from '../dto/restaurant-application.dto';
 import {
@@ -68,6 +74,7 @@ export class RestaurantsService {
     @Inject(APP_CONFIG) private readonly config: AppConfig,
     private readonly menus: MenuServiceClient,
     private readonly zonesRepo: ZonesRepository,
+    private readonly workingHoursRepo: WorkingHoursRepository,
   ) {}
 
   /** #208: a new restaurant is a DRAFT, and an owner can have one (409 RestaurantLimitReached). */
@@ -95,6 +102,8 @@ export class RestaurantsService {
     }
     // Faz 5.1: the active zones this restaurant serves, for the customer apps' fee display.
     const zones = (await this.zonesRepo.zonesOfRestaurant(restaurant.id)).filter((zone) => zone.isActive);
+    // Faz 5.2: the weekly hours decide "open now" when they exist (Istanbul time).
+    const week = await this.workingHoursRepo.ofRestaurant(restaurant.id);
     return this.toPublicRestaurant(restaurant, undefined, zones.map((zone) => ({
       id: zone.id,
       name: zone.name,
@@ -102,7 +111,7 @@ export class RestaurantsService {
       latitude: zone.latitude,
       longitude: zone.longitude,
       radiusKm: Number(zone.radiusKm),
-    })));
+    })), week);
   }
 
   async listMine(ownerId: string): Promise<OwnerRestaurantDto[]> {
@@ -221,12 +230,14 @@ export class RestaurantsService {
       latitude: zone.latitude, longitude: zone.longitude, radiusKm: Number(zone.radiusKm),
     }]));
     const zoneMap = await this.zonesRepo.activeZoneIdsByRestaurant(listedIds);
+    // Faz 5.2: every listed restaurant's week in one query, for the open badge.
+    const weeksByRestaurant = await this.workingHoursRepo.byRestaurants(listedIds);
     return {
       items: items.map(({ restaurant, distanceKm }) => {
         const zones = (zoneMap.get(restaurant.id) ?? [])
           .map((zoneId) => zoneById.get(zoneId))
           .filter((z): z is NonNullable<typeof z> => Boolean(z));
-        return this.toPublicRestaurant(restaurant, distanceKm, zones);
+        return this.toPublicRestaurant(restaurant, distanceKm, zones, weeksByRestaurant.get(restaurant.id) ?? []);
       }),
       page: query.page,
       limit: query.limit,
@@ -386,9 +397,13 @@ export class RestaurantsService {
     restaurant: Restaurant,
     distanceKm?: number,
     deliveryZones: PublicRestaurantDto['deliveryZones'] = [],
+    workingHours: WorkingHoursRow[] = [],
   ): PublicRestaurantDto {
     return {
       deliveryZones,
+      // Faz 5.2: with a week configured, the hours decide; without one the status flag alone does (open = not SUSPENDED and not CLOSED).
+      isOpenNow: workingHours.length ? isOpenNow(workingHours) : restaurant.status === RestaurantStatus.OPEN,
+      ...(workingHours.length ? { workingHours } : {}),
       id: restaurant.id,
       name: restaurant.name,
       description: restaurant.description,
@@ -406,4 +421,31 @@ export class RestaurantsService {
       ...(distanceKm === undefined ? {} : { distanceKm }),
     };
   }
+
+  /** Faz 5.2: the owner's weekly hours; empty when none are configured. */
+  async getWorkingHours(id: string, requesterId: string): Promise<WorkingHoursRow[]> {
+    await this.assertOwnership(id, requesterId);
+    return this.workingHoursRepo.ofRestaurant(id);
+  }
+
+  /**
+   * Faz 5.2: replace the whole week. All-or-nothing: every row must carry a valid day
+   * (0-6, unique) and HH:mm times; an all-closed week is how an owner says "never".
+   */
+  async updateWorkingHours(id: string, requesterId: string, dto: UpdateWorkingHoursDto): Promise<WorkingHoursRow[]> {
+    await this.assertOwnership(id, requesterId);
+    const days = new Set<number>();
+    for (const row of dto.week) {
+      if (days.has(row.day)) throw new BadRequestError(`Day ${row.day} appears twice`);
+      days.add(row.day);
+      if (!isWorkingHoursTime(row.opens) || !isWorkingHoursTime(row.closes)) {
+        throw new BadRequestError('opens and closes must be HH:mm');
+      }
+    }
+    const week = dto.week.map((row) => ({ day: row.day as WorkingDay, opens: row.opens, closes: row.closes, isOpen: row.isOpen }));
+    await this.workingHoursRepo.transaction((manager) => this.workingHoursRepo.replaceWeek(manager, id, week));
+    await this.cache.del(`restaurant:${id}`);
+    return week;
+  }
+
 }

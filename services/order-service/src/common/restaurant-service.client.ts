@@ -25,6 +25,8 @@ export interface RestaurantDto {
    * restaurant-service) means the plain radius rule applies.
    */
   deliveryZones?: { id: string; name: string; deliveryFee: string; latitude: number; longitude: number; radiusKm: number }[];
+  /** Faz 5.2: whether the weekly hours (Istanbul wall-clock) say open right now; absent from an older restaurant-service = the status flag decides alone. */
+  isOpenNow?: boolean;
 }
 
 @Injectable()
@@ -43,6 +45,42 @@ export class RestaurantServiceClient {
     }
 
     return (await response.json()) as RestaurantDto;
+  }
+
+  /**
+   * Faz 5.2: asks restaurant-service whether the restaurant takes new orders right now —
+   * the status flag (#286) and the weekly hours (Istanbul wall-clock) both apply, the same
+   * rule the public list shows. Returns null from an older restaurant-service (absent route):
+   * the caller then keeps the status-flag-only check.
+   */
+  async isOpenNowInternal(restaurantId: string): Promise<boolean | null> {
+    const path = `/internal/restaurants/${encodeURIComponent(restaurantId)}/open`;
+    const timestamp = Math.floor(Date.now() / 1000).toString();
+    const nonce = randomUUID();
+    const signature = signInternalRequest({
+      method: 'GET',
+      path,
+      timestamp,
+      nonce,
+      body: {},
+      service: this.config.internalAuthService,
+      secret: this.config.internalAuthSecret,
+    });
+    const response = await fetch(`${this.config.restaurantServiceUrl}${path}`, {
+      method: 'GET',
+      headers: {
+        [INTERNAL_AUTH_HEADERS.service]: this.config.internalAuthService,
+        [INTERNAL_AUTH_HEADERS.timestamp]: timestamp,
+        [INTERNAL_AUTH_HEADERS.nonce]: nonce,
+        [INTERNAL_AUTH_HEADERS.signature]: signature,
+      },
+    });
+    if (response.status === 404) return null; // older restaurant-service: no route, keep the status-flag rule
+    if (!response.ok) {
+      throw new BadRequestError(`Failed to check whether restaurant ${restaurantId} is open`);
+    }
+    const body = (await response.json()) as { open: boolean };
+    return body.open;
   }
 
   /**

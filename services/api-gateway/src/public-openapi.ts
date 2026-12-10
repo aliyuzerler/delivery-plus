@@ -66,6 +66,26 @@ export const SERVICE_DEFINITIONS = [
       { method: 'get', path: '/:id/application', summary: "A restaurant's application with its review history (staff with onboarding.review)", auth: true, statusCode: 200 },
       { method: 'post', path: '/:id/review', summary: 'Approve or reject a submitted restaurant application (staff with onboarding.review)', auth: true, statusCode: 200 },
       { method: 'patch', path: '/:id/status', summary: 'Update restaurant status (an owner opens only an approved restaurant)', auth: true, statusCode: 200 },
+      { method: 'get', path: '/:id/working-hours', summary: "The restaurant's weekly working hours (owner); empty when none are configured", auth: true, statusCode: 200 },
+      { method: 'put', path: '/:id/working-hours', summary: 'Replace the weekly working hours (owner); 7 rows, Monday first, Istanbul wall-clock', auth: true, statusCode: 200,
+        requestBody: {
+          required: ['week'],
+          properties: {
+            week: {
+              type: 'array', minItems: 7, maxItems: 7,
+              items: {
+                type: 'object', required: ['day', 'opens', 'closes', 'isOpen'],
+                properties: {
+                  day: { type: 'integer', minimum: 0, maximum: 6 },
+                  opens: { type: 'string', pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$' },
+                  closes: { type: 'string', pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$' },
+                  isOpen: { type: 'boolean' },
+                },
+              },
+            },
+          },
+        },
+      },
       { method: 'patch', path: '/:id/delivery-radius', summary: 'Set a restaurant delivery radius (admin only)', auth: true, statusCode: 200 },
       { method: 'post', path: '/:id/image-upload-url', summary: 'Create a presigned restaurant image upload URL', auth: true, statusCode: 201 },
       { method: 'post', path: '/:id/image-confirm', summary: 'Confirm and save a restaurant image', auth: true, statusCode: 201 },
@@ -1684,6 +1704,8 @@ const baseSchemas = {
       deliveryRadiusKm: { type: 'number', description: 'Effective radius, including the configured default.' },
       distanceKm: { type: 'number', description: 'Present only when lat and lng are supplied to the list endpoint.' },
       deliveryZones: { type: 'array', description: 'Faz 5.1: the active zones this restaurant serves; empty = the plain radius rule.', items: { type: 'object', required: ['id', 'name', 'deliveryFee', 'latitude', 'longitude', 'radiusKm'], properties: { id: { type: 'string', format: 'uuid' }, name: { type: 'string' }, deliveryFee: { type: 'string', example: '29.90' }, latitude: { type: 'number' }, longitude: { type: 'number' }, radiusKm: { type: 'number' } } } },
+      isOpenNow: { type: 'boolean', description: 'Faz 5.2: false when the weekly hours say closed right now (Istanbul time); absent from an older backend = the status flag alone.' },
+      workingHours: { type: 'array', description: 'Faz 5.2: the weekly hours, Monday first; absent when none are configured.', items: { type: 'object', required: ['day', 'opens', 'closes', 'isOpen'], properties: { day: { type: 'integer', minimum: 0, maximum: 6 }, opens: { type: 'string', example: '09:00' }, closes: { type: 'string', example: '23:00' }, isOpen: { type: 'boolean' } } } },
       status: { type: 'string', enum: ['OPEN', 'CLOSED', 'BUSY', 'SUSPENDED'] },
       approvalStatus: {
         type: 'string',

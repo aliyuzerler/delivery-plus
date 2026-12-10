@@ -1,15 +1,4 @@
-import {
-  Body,
-  Controller,
-  Get,
-  HttpCode,
-  Param,
-  ParseUUIDPipe,
-  Patch,
-  Post,
-  Query,
-  UseGuards,
-} from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query, UseGuards, Put } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiOkResponse } from '@nestjs/swagger';
 import {
   JwtAuthGuard,
@@ -27,6 +16,7 @@ import { RestaurantsService } from '../services/restaurants.service';
 import { CreateRestaurantDto } from '../dto/create-restaurant.dto';
 import { UpdateRestaurantDto } from '../dto/update-restaurant.dto';
 import { UpdateRestaurantStatusDto } from '../dto/update-restaurant-status.dto';
+import { UpdateWorkingHoursDto } from '../dto/working-hours.dto';
 import { ListRestaurantsQueryDto } from '../dto/list-restaurants-query.dto';
 import { CreateRestaurantImageUploadUrlDto } from '../dto/create-restaurant-image-upload-url.dto';
 import { ConfirmRestaurantImageUploadDto } from '../dto/confirm-restaurant-image-upload.dto';
@@ -184,6 +174,24 @@ export class RestaurantsController {
   })
   getContact(@Param('id', new ParseUUIDPipe()) id: string) {
     return this.restaurantsService.getContact(id);
+  }
+
+  @Get(':id/working-hours')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.RESTAURANT_OWNER, UserRole.ADMIN)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: "The restaurant's weekly working hours (owner); empty when none are configured" })
+  getWorkingHours(@Param('id') id: string, @CurrentUser() user: JwtPayload) {
+    return this.restaurantsService.getWorkingHours(id, user.sub);
+  }
+
+  @Put(':id/working-hours')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.RESTAURANT_OWNER, UserRole.ADMIN)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Replace the weekly working hours (owner); 7 rows, Monday first, Istanbul wall-clock' })
+  updateWorkingHours(@Param('id') id: string, @CurrentUser() user: JwtPayload, @Body() dto: UpdateWorkingHoursDto) {
+    return this.restaurantsService.updateWorkingHours(id, user.sub, dto);
   }
 
   @Get(':id/ownership/:userId')

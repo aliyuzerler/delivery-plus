@@ -96,6 +96,7 @@ describe('OrdersService', () => {
 
     restaurantClient = {
       zoneAtPoint: jest.fn().mockResolvedValue(null),
+      isOpenNowInternal: jest.fn().mockResolvedValue(null),
       getRestaurant: jest.fn(),
       assertOwnership: jest.fn(),
     } as unknown as jest.Mocked<RestaurantServiceClient>;

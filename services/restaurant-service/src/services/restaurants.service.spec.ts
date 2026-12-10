@@ -1,5 +1,6 @@
 import { RestaurantsService } from './restaurants.service';
 import type { ZonesRepository } from '../repositories/zones.repository';
+import type { WorkingHoursRepository } from '../repositories/working-hours.repository';
 import { RestaurantsRepository } from '../repositories/restaurants.repository';
 import {
   BadRequestError,
@@ -20,6 +21,7 @@ describe('RestaurantsService', () => {
   let storage: jest.Mocked<S3StorageService>;
   let cache: { getOrSet: jest.Mock; del: jest.Mock };
   let zonesRepo: ZonesRepository;
+  let workingHoursRepo: WorkingHoursRepository;
   let menus: { menuReadiness: jest.Mock };
 
   const baseRestaurant: Restaurant = {
@@ -69,7 +71,8 @@ describe('RestaurantsService', () => {
 
     menus = { menuReadiness: jest.fn().mockResolvedValue({ categories: 1, availableItems: 1 }) };
     zonesRepo = { zonesOfRestaurant: jest.fn().mockResolvedValue([]), listActiveZones: jest.fn().mockResolvedValue([]), activeZoneIdsByRestaurant: jest.fn().mockResolvedValue(new Map()) } as unknown as ZonesRepository;
-    service = new RestaurantsService(repo, cache as any, storage, { defaultDeliveryRadiusKm: 5 } as AppConfig, menus as unknown as MenuServiceClient, zonesRepo);
+    workingHoursRepo = { ofRestaurant: jest.fn().mockResolvedValue([]), byRestaurants: jest.fn().mockResolvedValue(new Map()), replaceWeek: jest.fn() } as unknown as WorkingHoursRepository;
+    service = new RestaurantsService(repo, cache as any, storage, { defaultDeliveryRadiusKm: 5 } as AppConfig, menus as unknown as MenuServiceClient, zonesRepo, workingHoursRepo);
   });
 
   it('getById throws NotFoundError when missing', async () => {

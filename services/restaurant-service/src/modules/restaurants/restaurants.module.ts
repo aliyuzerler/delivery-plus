@@ -12,9 +12,11 @@ import { Restaurant } from '../../entities/restaurant.entity';
 import { RestaurantReview } from '../../entities/restaurant-review.entity';
 import { RestaurantPayoutProfile } from '../../entities/restaurant-payout-profile.entity';
 import { DeliveryZone, RestaurantDeliveryZone } from '../../entities/delivery-zone.entity';
+import { RestaurantWorkingHours } from '../../entities/restaurant-working-hours.entity';
 import { RestaurantsRepository } from '../../repositories/restaurants.repository';
 import { PayoutProfilesRepository } from '../../repositories/payout-profiles.repository';
 import { ZonesRepository } from '../../repositories/zones.repository';
+import { WorkingHoursRepository } from '../../repositories/working-hours.repository';
 import { AdminZonesService } from '../../services/admin-zones.service';
 import { AdminZonesController, AdminRestaurantZonesController } from '../../controllers/admin-zones.controller';
 import { RestaurantsService } from '../../services/restaurants.service';
@@ -29,7 +31,7 @@ import { PaymentOnboardingClient } from '../../common/payment-onboarding.client'
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Restaurant, RestaurantReview, RestaurantPayoutProfile, DeliveryZone, RestaurantDeliveryZone]),
+    TypeOrmModule.forFeature([Restaurant, RestaurantReview, RestaurantPayoutProfile, DeliveryZone, RestaurantDeliveryZone, RestaurantWorkingHours]),
     JwtModule.registerAsync({
       useFactory: (config: AppConfig) => ({ secret: config.jwtSecret }),
       inject: [APP_CONFIG],
@@ -49,8 +51,10 @@ import { PaymentOnboardingClient } from '../../common/payment-onboarding.client'
     PayoutProfilesRepository,
     PayoutProfilesService,
     ZonesRepository,
+    WorkingHoursRepository,
     AdminZonesService,
     ZonesRepository,
+    WorkingHoursRepository,
     AdminZonesService,
     PaymentOnboardingClient,
   ],

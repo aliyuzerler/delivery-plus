@@ -31,6 +31,12 @@ export class PublicRestaurantDto {
   /** Faz 5.1: the active zones this restaurant serves; empty = the plain radius rule. */
   deliveryZones!: { id: string; name: string; deliveryFee: string; latitude: number; longitude: number; radiusKm: number }[];
 
+  /** Faz 5.2: false when the weekly hours say closed right now (Istanbul time). Absent from an older backend: treat the status flag alone as true. */
+  isOpenNow?: boolean;
+
+  /** Faz 5.2: the weekly hours, Monday first; absent when none are configured. */
+  workingHours?: { day: number; opens: string; closes: string; isOpen: boolean }[];
+
   @ApiPropertyOptional({ description: 'Distance from the query point, in kilometers.', example: 2.4 })
   distanceKm?: number;
 
