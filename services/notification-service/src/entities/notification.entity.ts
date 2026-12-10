@@ -11,6 +11,8 @@ export enum NotificationType {
   PAYMENT_REFUNDED = 'PAYMENT_REFUNDED',
   /** #215: a staff decision about the person's account, application or restaurant. */
   ACCOUNT_UPDATE = 'ACCOUNT_UPDATE',
+  /** Faz 5.5 (#229): a new order arrived — pushed to the restaurant's owner. */
+  NEW_ORDER = 'NEW_ORDER',
 }
 
 @Entity('notifications')

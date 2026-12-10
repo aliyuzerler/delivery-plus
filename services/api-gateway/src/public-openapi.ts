@@ -208,6 +208,9 @@ export const SERVICE_DEFINITIONS = [
       { method: 'get', path: '', summary: 'List notifications for the current user', auth: true, statusCode: 200 },
       { method: 'patch', path: '/:id/read', summary: 'Mark a notification as read', auth: true, statusCode: 200 },
       { method: 'patch', path: '/read-all', summary: 'Mark all notifications as read', auth: true, statusCode: 200 },
+      // Faz 5.5 (#229): push device registration — the Expo push token of this install.
+      { method: 'post', path: '/devices', summary: 'Register this device for push notifications', auth: true, statusCode: 200 },
+      { method: 'delete', path: '/devices', summary: 'Unregister this device from push notifications', auth: true, statusCode: 200 },
     ],
   },
 ] as const;

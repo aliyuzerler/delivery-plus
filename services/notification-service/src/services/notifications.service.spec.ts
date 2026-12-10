@@ -1,5 +1,8 @@
 import { ADMIN_ACTION_EVENT_TYPE, buildAdminActionEvent } from '@food-delivery/shared';
 import { NotificationsService } from './notifications.service';
+import { DeviceTokensRepository } from '../repositories/device-tokens.repository';
+import { PushDispatchService } from './push-dispatch.service';
+import { RestaurantOwnerClient } from './restaurant-owner.client';
 import { NotificationsRepository } from '../repositories/notifications.repository';
 import {
   DeliveryEventType,
@@ -14,6 +17,9 @@ import { Notification, NotificationType } from '../entities/notification.entity'
 
 describe('NotificationsService', () => {
   let service: NotificationsService;
+  let tokens: DeviceTokensRepository;
+  let push: PushDispatchService;
+  let ownerClient: RestaurantOwnerClient;
   let repository: jest.Mocked<NotificationsRepository>;
   let kafkaConsumer: jest.Mocked<KafkaConsumerService>;
 
@@ -30,27 +36,40 @@ describe('NotificationsService', () => {
       start: jest.fn().mockResolvedValue(undefined),
     } as unknown as jest.Mocked<KafkaConsumerService>;
 
-    service = new NotificationsService(repository, kafkaConsumer);
+    // Faz 5.5: push alayları — dispatch başarısız olsa da bildirim kaydı yazılır.
+    tokens = { register: jest.fn(), findByUserId: jest.fn().mockResolvedValue([]), deleteByToken: jest.fn(), deleteByTokenOnly: jest.fn() } as unknown as DeviceTokensRepository;
+    push = { dispatch: jest.fn().mockResolvedValue(0) } as unknown as PushDispatchService;
+    ownerClient = { findOwner: jest.fn().mockResolvedValue(null) } as unknown as RestaurantOwnerClient;
+
+    service = new NotificationsService(repository, tokens, push, ownerClient, kafkaConsumer);
   });
 
   describe('onModuleInit', () => {
     it('subscribes to the order, payment, and delivery events and starts the consumer', async () => {
       await service.onModuleInit();
 
-      expect(kafkaConsumer.subscribe).toHaveBeenCalledTimes(9);
+      // Faz 5.5: order.created (owner push) joined the subscriptions.
+    expect(kafkaConsumer.subscribe).toHaveBeenCalledTimes(10);
       expect(kafkaConsumer.subscribe).toHaveBeenNthCalledWith(
         1,
+        TOPICS.ORDER_EVENTS,
+        OrderEventType.CREATED, // Faz 5.5: the owner's "new order" push comes first.
+        expect.any(Function),
+      );
+      expect(kafkaConsumer.subscribe).toHaveBeenNthCalledWith(
+        2,
         TOPICS.ORDER_EVENTS,
         OrderEventType.CONFIRMED,
         expect.any(Function),
       );
       expect(kafkaConsumer.subscribe).toHaveBeenNthCalledWith(
-        2,
+        3,
         TOPICS.PAYMENT_EVENTS,
         PaymentEventType.COMPLETED,
         expect.any(Function),
       );
-      expect(kafkaConsumer.subscribe.mock.calls.slice(2).map(([topic, type]) => [topic, type])).toEqual([
+      // Faz 5.5: order.created sits first; the rest shifted by one, so slice from 3.
+      expect(kafkaConsumer.subscribe.mock.calls.slice(3).map(([topic, type]) => [topic, type])).toEqual([
         [TOPICS.DELIVERY_EVENTS, DeliveryEventType.DRIVER_ASSIGNED],
         [TOPICS.DELIVERY_EVENTS, DeliveryEventType.PICKED_UP],
         [TOPICS.DELIVERY_EVENTS, DeliveryEventType.COMPLETED],
@@ -77,7 +96,8 @@ describe('NotificationsService', () => {
 
       await service.onModuleInit();
 
-      const orderConfirmedHandler = kafkaConsumer.subscribe.mock.calls[0][2];
+      // Faz 5.5: order.created (owner push) is calls[0]; the confirmed handler follows.
+      const orderConfirmedHandler = kafkaConsumer.subscribe.mock.calls[1][2];
       await orderConfirmedHandler({
         eventId: 'event-1',
         eventType: OrderEventType.CONFIRMED,
@@ -328,5 +348,48 @@ describe('NotificationsService', () => {
       expect(repository.create).not.toHaveBeenCalled();
     });
   });
-});
 
+
+  describe('push devices and the new-order push (Faz 5.5)', () => {
+    it('registers a device token idempotently for the asking user', async () => {
+      await service.registerDevice('owner-1', { token: 'ExponentPushToken[abc123def456]' } as never);
+      expect(tokens.register).toHaveBeenCalledWith('owner-1', 'ExponentPushToken[abc123def456]', null);
+    });
+
+    it('unregisters only the asking user\'s token; someone else\'s is a quiet no', async () => {
+      (tokens.deleteByToken as unknown as jest.Mock).mockResolvedValueOnce(false);
+      await expect(service.unregisterDevice('owner-1', { token: 'ExponentPushToken[abc123def456]' } as never)).resolves.toEqual({ removed: false });
+      expect(tokens.deleteByToken).toHaveBeenCalledWith('ExponentPushToken[abc123def456]', 'owner-1');
+    });
+
+    it('pushes the stored notification to the user\'s devices (best-effort)', async () => {
+      repository.create = jest.fn().mockResolvedValue({ id: 'n-1', userId: 'customer-1', title: 'T', message: 'M' }) as never;
+      await service.createNotification('customer-1', NotificationType.ORDER_CONFIRMED, 'T', 'M', {});
+      expect(push.dispatch).toHaveBeenCalledWith({ id: 'n-1', userId: 'customer-1', title: 'T', message: 'M' });
+    });
+
+    it('does not fail the notification when the push dispatch throws', async () => {
+      repository.create = jest.fn().mockResolvedValue({ id: 'n-2', userId: 'customer-1', title: 'T', message: 'M' }) as never;
+      (push as unknown as { dispatch: jest.Mock }).dispatch.mockRejectedValueOnce(new Error('Expo down'));
+      const stored = await service.createNotification('customer-1', NotificationType.ORDER_CONFIRMED, 'T', 'M', {});
+      expect(stored.id).toBe('n-2');
+    });
+
+    it('notifies the restaurant owner on order.created, with no guess when the owner lookup fails', async () => {
+      await service.onModuleInit();
+      const createdHandler = kafkaConsumer.subscribe.mock.calls[0][2] as (event: unknown) => Promise<void>;
+      (ownerClient as unknown as { findOwner: jest.Mock }).findOwner.mockResolvedValueOnce('owner-9');
+      repository.create = jest.fn().mockResolvedValue({ id: 'n-3', userId: 'owner-9', title: 'Yeni Sipariş', message: '' }) as never;
+
+      await createdHandler({ payload: { orderId: 'order-42', customerId: 'customer-1', restaurantId: 'restaurant-9' } });
+      expect(repository.create).toHaveBeenCalledWith('owner-9', NotificationType.NEW_ORDER, 'Yeni Sipariş', expect.any(String), {
+        messageKey: 'order.new_order',
+        params: { orderId: 'order-42' },
+      });
+
+      (ownerClient as unknown as { findOwner: jest.Mock }).findOwner.mockResolvedValueOnce(null);
+      await createdHandler({ payload: { orderId: 'order-43', restaurantId: 'restaurant-x' } });
+      expect(repository.create).toHaveBeenCalledTimes(1);
+    });
+  });
+});

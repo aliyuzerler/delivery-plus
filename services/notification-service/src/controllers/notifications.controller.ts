@@ -1,4 +1,4 @@
-import { Controller, Get, Patch, Param, ParseUUIDPipe, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Patch, Param, ParseUUIDPipe, Query, UseGuards, Post } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiOperation,
@@ -10,6 +10,7 @@ import {
 import { NotificationsService } from '../services/notifications.service';
 import { JwtAuthGuard, CurrentUser, JwtPayload } from '@food-delivery/shared';
 import { ListNotificationsQueryDto } from '../dto/list-notifications-query.dto';
+import { RegisterDeviceDto, UnregisterDeviceDto } from '../dto/register-device.dto';
 
 @ApiTags('notifications')
 @ApiBearerAuth()
@@ -45,6 +46,26 @@ export class NotificationsController {
   @Patch('read-all')
   @ApiOperation({ summary: 'Mark all notifications as read' })
   @ApiResponse({ status: 200, description: 'All notifications marked as read.' })
+  /**
+   * Faz 5.5 (#229): registers this app install for pushes — the Expo push token from the
+   * device, with the platform badge. Idempotent: the token is globally unique, so a re-login
+   * on the same device moves the row to this user instead of pushing to the previous one.
+   */
+  @Post('devices')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Register this device for push notifications (Faz 5.5)' })
+  async registerDevice(@CurrentUser() user: JwtPayload, @Body() dto: RegisterDeviceDto) {
+    return this.notificationsService.registerDevice(user.sub, dto);
+  }
+
+  /** Faz 5.5: unregisters on logout; someone else's token is not an error (404 stays private). */
+  @Delete('devices')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Unregister this device from push notifications (Faz 5.5)' })
+  async unregisterDevice(@CurrentUser() user: JwtPayload, @Body() dto: UnregisterDeviceDto) {
+    return this.notificationsService.unregisterDevice(user.sub, dto);
+  }
+
   async markAllAsRead(@CurrentUser() user: JwtPayload) {
     await this.notificationsService.markAllAsRead(user.sub);
     return { success: true };

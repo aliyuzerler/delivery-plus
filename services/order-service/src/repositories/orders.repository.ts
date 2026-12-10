@@ -219,7 +219,7 @@ export class OrdersRepository {
    * Today's numbers for a restaurant (#154), "today" being the calendar day in Istanbul. Revenue is the
    * items' subtotal of orders that weren't cancelled or failed; the delivery fee isn't the restaurant's.
    */
-  async todaySummary(restaurantId: string): Promise<{ orders: number; active: number; delivered: number; cancelled: number; revenue: string }> {
+  async todaySummary(restaurantId: string): Promise<{ orders: number; active: number; delivered: number; cancelled: number; revenue: string; commission: string; netRevenue: string }> {
     // "createdAt" is timestamptz: AT TIME ZONE 'Europe/Istanbul' gives its Istanbul wall-clock time directly.
     // (Converting through UTC first read that UTC time as Istanbul time, so orders placed 00:00–03:00 UTC,
     // 03:00–06:00 in Istanbul, counted as yesterday's.)
@@ -228,12 +228,14 @@ export class OrdersRepository {
               COUNT(*) FILTER (WHERE "status" NOT IN ('DELIVERED', 'CANCELLED', 'FAILED'))::int AS "active",
               COUNT(*) FILTER (WHERE "status" = 'DELIVERED')::int AS "delivered",
               COUNT(*) FILTER (WHERE "status" IN ('CANCELLED', 'FAILED'))::int AS "cancelled",
-              COALESCE(SUM(COALESCE("subtotalAmount", "totalAmount")) FILTER (WHERE "status" NOT IN ('CANCELLED', 'FAILED')), 0)::numeric(12,2)::text AS "revenue"
+              COALESCE(SUM(COALESCE("subtotalAmount", "totalAmount")) FILTER (WHERE "status" NOT IN ('CANCELLED', 'FAILED')), 0)::numeric(12,2)::text AS "revenue",
+              COALESCE(SUM("commissionAmount") FILTER (WHERE "status" NOT IN ('CANCELLED', 'FAILED')), 0)::numeric(12,2)::text AS "commission",
+              COALESCE(SUM(COALESCE("subtotalAmount", "totalAmount") - COALESCE("commissionAmount", 0)) FILTER (WHERE "status" NOT IN ('CANCELLED', 'FAILED')), 0)::numeric(12,2)::text AS "netRevenue"
          FROM "orders"
         WHERE "restaurantId" = $1
           AND ("createdAt" AT TIME ZONE 'Europe/Istanbul')::date = (now() AT TIME ZONE 'Europe/Istanbul')::date`,
       [restaurantId],
-    )) as { orders: number; active: number; delivered: number; cancelled: number; revenue: string }[];
+    )) as { orders: number; active: number; delivered: number; cancelled: number; revenue: string; commission: string; netRevenue: string }[];
     return row ?? { orders: 0, active: 0, delivered: 0, cancelled: 0, revenue: '0.00' };
   }
 

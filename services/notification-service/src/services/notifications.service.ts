@@ -2,6 +2,10 @@ import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { NotificationsRepository } from '../repositories/notifications.repository';
 import { ADMIN_ACTION_EVENT_TYPE, AdminActionEvent, AdminActionPayload, NotFoundError, PaginatedResult, KafkaConsumerService, TOPICS, OrderEventType, OrderEvent, PaymentEventType, PaymentEvent, DeliveryEventType, DeliveryEvent, CURRENCY } from '@food-delivery/shared';
 import { ADMIN_NOTICES } from './admin-notices';
+import { DeviceTokensRepository } from '../repositories/device-tokens.repository';
+import { PushDispatchService } from './push-dispatch.service';
+import { RestaurantOwnerClient } from './restaurant-owner.client';
+import { RegisterDeviceDto, UnregisterDeviceDto } from '../dto/register-device.dto';
 import { Notification, NotificationParams, NotificationType } from '../entities/notification.entity';
 
 /**
@@ -21,10 +25,36 @@ export class NotificationsService implements OnModuleInit {
 
   constructor(
     private readonly notifications: NotificationsRepository,
+    private readonly tokens: DeviceTokensRepository,
+    private readonly push: PushDispatchService,
+    private readonly ownerClient: RestaurantOwnerClient,
     private readonly kafkaConsumer: KafkaConsumerService,
   ) {}
 
   async onModuleInit() {
+    // Faz 5.5 (#229): a new order — the one push a marketplace restaurant cannot miss. The owner
+    // (not the customer) is notified: the event's restaurantId names the owner via
+    // restaurant-service's internal route; no owner found (or an older restaurant-service)
+    // means no push, never a guess.
+    await this.kafkaConsumer.subscribe<OrderEvent['payload']>(
+      TOPICS.ORDER_EVENTS,
+      OrderEventType.CREATED,
+      async (event) => {
+        const ownerId = await this.ownerClient.findOwner(event.payload.restaurantId);
+        if (!ownerId) {
+          this.logger.warn(`No owner push for order ${event.payload.orderId}: restaurant ${event.payload.restaurantId} has no owner answer`);
+          return;
+        }
+        await this.createNotification(
+          ownerId,
+          NotificationType.NEW_ORDER,
+          'Yeni Sipariş',
+          `${event.payload.orderId} numaralı yeni siparişiniz hazırda bekliyor.`,
+          { messageKey: 'order.new_order', params: { orderId: event.payload.orderId } },
+        );
+      },
+    );
+
     await this.kafkaConsumer.subscribe<OrderEvent['payload']>(
       TOPICS.ORDER_EVENTS,
       OrderEventType.CONFIRMED,
@@ -144,7 +174,26 @@ export class NotificationsService implements OnModuleInit {
     message: string,
     localized: { messageKey?: string | null; params?: NotificationParams | null } = {},
   ): Promise<Notification> {
-    return this.notifications.create(userId, type, title, message, localized);
+    const notification = await this.notifications.create(userId, type, title, message, localized);
+    // Faz 5.5: push what was just stored — best-effort; the stored row is the record. A push
+    // failure (or a user with no registered device) must never fail the event that notified.
+    try {
+      await this.push.dispatch(notification);
+    } catch (error) {
+      this.logger.warn(`Push dispatch failed for notification ${notification.id}: ${String(error)}`);
+    }
+    return notification;
+  }
+
+  /** Faz 5.5 (#229): registers (idempotently upserts) the install's Expo push token. */
+  async registerDevice(userId: string, dto: RegisterDeviceDto): Promise<{ registered: true }> {
+    await this.tokens.register(userId, dto.token, dto.platform ?? null);
+    return { registered: true };
+  }
+
+  /** Faz 5.5: the device logged out; unknown tokens answer 404 (privacy), known ones disappear. */
+  async unregisterDevice(userId: string, dto: UnregisterDeviceDto): Promise<{ removed: boolean }> {
+    return { removed: await this.tokens.deleteByToken(dto.token, userId) };
   }
 
   async listForUser(userId: string, page: number, limit: number): Promise<PaginatedResult<Notification>> {

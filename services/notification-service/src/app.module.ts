@@ -7,6 +7,7 @@ import { APP_CONFIG, AppConfig } from './config/app-config';
 import { HealthController } from './controllers/health.controller';
 import { NotificationsModule } from './modules/notifications.module';
 import { Notification } from './entities/notification.entity';
+import { DeviceToken } from './entities/device-token.entity';
 import { buildTypeOrmConfig } from './database/typeorm.config';
 
 @Module({
@@ -14,7 +15,7 @@ import { buildTypeOrmConfig } from './database/typeorm.config';
     ConfigModule,
     TypeOrmModule.forRootAsync({
       inject: [APP_CONFIG],
-      useFactory: (config: AppConfig) => buildTypeOrmConfig(config.databaseUrl, [Notification]),
+      useFactory: (config: AppConfig) => buildTypeOrmConfig(config.databaseUrl, [Notification, DeviceToken]),
     }),
     JwtModule.registerAsync({
       global: true,

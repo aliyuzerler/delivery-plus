@@ -90,6 +90,21 @@ export class InternalRestaurantsController {
    * HMAC-signed internal request (the settlement pattern), so payment-service prices the
    * sub-merchant split at checkout with the same rate the admin panel manages.
    */
+  /**
+   * Faz 5.5 (#229): the userId of the restaurant's owner, so notification-service can push
+   * the "new order" notification to the owner's devices. HMAC-signed internal request (the
+   * settlement pattern). 404 when the restaurant is unknown; the caller then skips the push
+   * (an event must never notify the wrong user).
+   */
+  @Get(':id/owner')
+  @UseGuards(InternalAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  async owner(@Param('id', new ParseUUIDPipe()) id: string): Promise<{ ownerId: string }> {
+    const restaurant = await this.restaurants.findById(id);
+    if (!restaurant) throw new NotFoundException(`Restaurant ${id} not found`);
+    return { ownerId: restaurant.ownerId };
+  }
+
   @Get(':id/commission-rate')
   @UseGuards(InternalAuthGuard)
   @HttpCode(HttpStatus.OK)
