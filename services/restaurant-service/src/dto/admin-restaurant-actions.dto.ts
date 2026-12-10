@@ -41,3 +41,23 @@ export class AdminSetDeliveryRadiusDto {
   @MaxLength(500)
   reason!: string;
 }
+
+/**
+ * Faz 5.4: staff sets (0–0.25, i.e. 0 %–25 %) or clears (null = the platform default)
+ * this restaurant's marketplace commission rate, with a reason. Audited like the radius.
+ */
+export class AdminSetCommissionRateDto {
+  @ApiProperty({ minimum: 0, maximum: 0.25, nullable: true, example: 0.12, description: 'Fraction; null returns the restaurant to the platform default.' })
+  @ValidateIf((dto) => dto.commissionRate !== null && dto.commissionRate !== undefined)
+  @Type(() => Number)
+  @IsNumber({ allowNaN: false, allowInfinity: false })
+  @Min(0)
+  @Max(0.25)
+  commissionRate!: number | null;
+
+  @ApiProperty({ example: 'sözleşme yenilemesi: büyük restoran %8' })
+  @IsString()
+  @MinLength(3)
+  @MaxLength(500)
+  reason!: string;
+}

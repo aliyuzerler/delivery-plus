@@ -236,6 +236,15 @@ class FakePaymentsRepository {
     return this.copy(payment)!;
   }
 
+  // Faz 5.4: snapshot fake — first write wins, like the SQL guard.
+  async saveCommissionSnapshot(id: string, commissionRate: number, subMerchantPrice: string | null): Promise<boolean> {
+    const payment = this.rows.get(id);
+    if (!payment || payment.commissionRate !== null && payment.commissionRate !== undefined) return false;
+    payment.commissionRate = commissionRate;
+    payment.subMerchantPrice = subMerchantPrice;
+    return true;
+  }
+
   private copy(p: Payment | undefined): Payment | null {
     return p ? { ...p } : null;
   }
@@ -252,7 +261,7 @@ describe('PaymentsService', () => {
   // Webhook olay alayı: gerçek tablodaki benzersizlik kısıtını taklit eder —
   // aynı (provider, eventType, providerPaymentId, status, conversationId) ikinci kez null döner.
   // Faz 2.4 alayı: restoranın alt işyeri yerleşimi (yokluğu simülatörde normal).
-  const settlementClient = { getSettlement: jest.fn().mockResolvedValue(null) };
+  const settlementClient = { getSettlement: jest.fn().mockResolvedValue(null), getCommissionRate: jest.fn().mockResolvedValue(null) };
 
   const webhookSeen = new Set<string>();
   const webhookEvents = {

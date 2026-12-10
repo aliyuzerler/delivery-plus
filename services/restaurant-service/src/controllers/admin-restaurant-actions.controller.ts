@@ -2,7 +2,7 @@ import { Body, Controller, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Po
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser, JwtAuthGuard, JwtPayload, PermissionsGuard, RateLimitGuard, RequirePermissions } from '@food-delivery/shared';
 import { AdminRestaurantActionsService } from '../services/admin-restaurant-actions.service';
-import { AdminRestaurantReasonDto, AdminReviewRestaurantDto, AdminSetDeliveryRadiusDto } from '../dto/admin-restaurant-actions.dto';
+import { AdminRestaurantReasonDto, AdminReviewRestaurantDto, AdminSetDeliveryRadiusDto, AdminSetCommissionRateDto } from '../dto/admin-restaurant-actions.dto';
 
 const actorOf = (user: JwtPayload) => ({ id: user.sub, email: user.email ?? null });
 
@@ -27,6 +27,17 @@ export class AdminRestaurantActionsController {
     @CurrentUser() user: JwtPayload,
   ) {
     return this.actions.setDeliveryRadiusForStaff(actorOf(user), id, dto.deliveryRadiusKm, dto.reason);
+  }
+
+  @Patch(':id/commission-rate')
+  @RequirePermissions('ops.act')
+  @ApiOperation({ summary: "Set or clear the restaurant's marketplace commission rate (ops.act, reason required; null = platform default)" })
+  setCommissionRate(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() dto: AdminSetCommissionRateDto,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.actions.setCommissionRateForStaff(actorOf(user), id, dto.commissionRate, dto.reason);
   }
 
   @Post(':id/review')

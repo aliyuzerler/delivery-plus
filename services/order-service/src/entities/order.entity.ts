@@ -92,6 +92,14 @@ export class Order {
   @Column('decimal', { precision: 10, scale: 2, nullable: true })
   deliveryZoneFee!: string | null;
 
+  /** Faz 5.4: the commission rate the charge was priced with (restaurant override, else platform default); null before Faz 5.4. */
+  @Column({ type: 'real', nullable: true })
+  commissionRate?: number | null;
+
+  /** Faz 5.4: the platform's cut of the charge (payment minus the sub-merchant share); null before Faz 5.4. */
+  @Column('decimal', { precision: 12, scale: 2, nullable: true })
+  commissionAmount?: string | null;
+
 
   /** The customer's first name at checkout (#154), for the kitchen. Never the full name or contact data. */
   @Column({ type: 'varchar', length: 60, nullable: true })

@@ -23,6 +23,7 @@ export const PROXIES = {
   '/api/admin/auth': process.env.AUTH_SERVICE_URL || 'http://localhost:3001',
   '/api/admin/users': process.env.USER_SERVICE_URL || 'http://localhost:3002',
   '/api/admin/restaurants': process.env.RESTAURANT_SERVICE_URL || 'http://localhost:3003',
+  '/api/admin/zones': process.env.RESTAURANT_SERVICE_URL || 'http://localhost:3003',
   '/api/admin/menus': process.env.MENU_SERVICE_URL || 'http://localhost:3004',
   '/api/admin/menu': process.env.MENU_SERVICE_URL || 'http://localhost:3004',
   '/api/admin/cart': process.env.CART_SERVICE_URL || 'http://localhost:3005',

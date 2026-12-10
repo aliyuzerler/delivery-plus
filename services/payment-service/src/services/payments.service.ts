@@ -470,11 +470,15 @@ export class PaymentsService {
     }
 
     const order = await this.orderClient.getOrderAsSystem(payment.orderId);
-    const [buyer, settlement] = await Promise.all([
+    const [buyer, settlement, restaurantRate] = await Promise.all([
       this.userClient.getBuyer(customerId),
       // Bakım/devre dışı durumunda yerleşim yok sayılır: simülatör kabul eder, iyzipico aşağıda zorunlu kılar.
       this.settlementClient.getSettlement(order.restaurantId).catch(() => null),
+      // Faz 5.4: the restaurant's own rate wins; null = the platform default. The effective
+      // rate is snapshotted on the order so a later rate change never rewrites this payment's split.
+      this.settlementClient.getCommissionRate(order.restaurantId).catch(() => null),
     ]);
+    const effectiveRate = restaurantRate ?? this.config.commissionRate;
     // Faz 2.4: iyzipico is a marketplace — every basket item must settle somewhere. Without the
     // restaurant's ACTIVE registration the charge would stay on the platform account, which the
     // PSP refuses; the customer should not be the one discovering that.
@@ -487,7 +491,7 @@ export class PaymentsService {
       buyer,
       this.provider.name,
       settlement?.subMerchantKey ? { subMerchantKey: settlement.subMerchantKey } : null,
-      this.config.commissionRate,
+      effectiveRate,
     );
 
     const result = await this.provider.initialize3ds({
@@ -504,7 +508,13 @@ export class PaymentsService {
     if (!(await this.payments.saveProviderInit(payment.id, this.provider.name, result.providerPaymentId!))) {
       throw new ConflictError(`Payment ${paymentId} is no longer awaiting 3D Secure initialization`);
     }
-    this.logger.log(`3DS initialized: payment ${payment.id} of order ${payment.orderId} (${this.provider.name} ${result.providerPaymentId})`);
+    // Faz 5.4: freeze the split this charge was priced with (idempotent: first write wins).
+    await this.payments.saveCommissionSnapshot(
+      payment.id,
+      effectiveRate,
+      composed.basketItems[0]?.subMerchantPrice ?? null,
+    );
+    this.logger.log(`3DS initialized: payment ${payment.id} of order ${payment.orderId} (${this.provider.name} ${result.providerPaymentId}; commission ${(effectiveRate * 100).toFixed(1)}%)`);
     return { payment: await this.findOrThrow(paymentId), threeDSHtmlContent: result.threeDSHtmlContent };
   }
 
@@ -698,6 +708,13 @@ export class PaymentsService {
             amount: parseFloat(current.amount),
             status: current.status,
             ...(refundId ? { refundId } : {}),
+            // Faz 5.4: carry the frozen split so order-service can snapshot it on the order.
+            ...(current.commissionRate !== null && current.commissionRate !== undefined
+              ? { commissionRate: current.commissionRate }
+              : {}),
+            ...(current.subMerchantPrice !== null && current.subMerchantPrice !== undefined
+              ? { subMerchantPrice: parseFloat(current.subMerchantPrice) }
+              : {}),
           },
         };
         await this.kafkaProducer.publish(TOPICS.PAYMENT_EVENTS, event);

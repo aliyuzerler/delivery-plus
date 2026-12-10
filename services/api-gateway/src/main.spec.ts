@@ -177,7 +177,7 @@ describe('gateway internal route exposure', () => {
     expect(rewriteProxyPath('/api/admin/orders', '/')).toBe('/admin/orders/');
     expect(rewriteProxyPath('/api/admin/orders', '/?page=2&limit=50')).toBe('/admin/orders/?page=2&limit=50');
     expect(rewriteProxyPath('/api/admin/orders', '/abc')).toBe('/admin/orders/abc');
-    expect(Object.keys(PROXIES).filter((p) => p.startsWith('/api/admin/')).length).toBe(12);
+    expect(Object.keys(PROXIES).filter((p) => p.startsWith('/api/admin/')).length).toBe(14);
   });
 
   it('preserves menu-service root routes and swagger-json rewrite behavior', () => {
@@ -361,7 +361,11 @@ describe('admin OpenAPI contract (#212)', () => {
       .sort();
     expect(mutations).toEqual(
       [
+        'DELETE /api/admin/zones/{id} -> zone.delete',
         'PATCH /api/admin/auth/staff/{id}/permissions -> staff.permissions_change',
+        'PATCH /api/admin/restaurants/{id}/commission-rate -> restaurant.commission_rate',
+        'PATCH /api/admin/restaurants/{id}/delivery-radius -> restaurant.delivery_radius',
+        'PATCH /api/admin/zones/{id} -> zone.update',
         'POST /api/admin/auth/staff/invitations -> staff.invite',
         'POST /api/admin/auth/staff/{id}/disable -> staff.disable',
         'POST /api/admin/auth/staff/{id}/enable -> staff.enable',
@@ -378,6 +382,8 @@ describe('admin OpenAPI contract (#212)', () => {
         'POST /api/admin/users/{id}/reveal -> pii.reveal',
         'POST /api/admin/drivers/{id}/review/undo -> driver.review_undo',
         'POST /api/admin/restaurants/{id}/review/undo -> restaurant.review_undo',
+        'POST /api/admin/zones -> zone.create',
+        'PUT /api/admin/restaurants/{id}/zones -> restaurant.zones',
       ].sort(),
     );
   });

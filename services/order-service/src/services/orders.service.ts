@@ -18,6 +18,10 @@ export interface OrderFeeSplit {
   driverFeeShare: string;
   platformFeeShare: string;
   driverCancelFeeShare: string;
+  /** Faz 5.4: the marketplace commission the charge was priced with; null before Faz 5.4. */
+  commissionRate: number | null;
+  /** Faz 5.4: the platform's cut of the charge; null before Faz 5.4. */
+  commissionAmount: string | null;
 }
 import { ORDER_LIST_FILTER_STATUSES, OrderListFilter } from '../dto/list-orders-query.dto';
 import { CartServiceClient } from '../common/cart-service.client';
@@ -124,7 +128,17 @@ export class OrdersService implements OnModuleInit {
       TOPICS.PAYMENT_EVENTS,
       PaymentEventType.COMPLETED,
       async (event) => {
-        await this.orders.recordPaymentStatus(event.payload.orderId, OrderPaymentStatus.COMPLETED);
+        // Faz 5.4: freeze the charge's commission split (first write wins). Absent on events
+        // from an older payment-service: the order then simply has no split, like before Faz 5.4.
+        const commission =
+          event.payload.commissionRate !== undefined && event.payload.subMerchantPrice !== undefined
+            ? { rate: event.payload.commissionRate, amount: (event.payload.amount - event.payload.subMerchantPrice).toFixed(2) }
+            : undefined;
+        await this.orders.recordPaymentStatus(
+          event.payload.orderId,
+          OrderPaymentStatus.COMPLETED,
+          ...(commission ? [commission] : []),
+        );
         await this.syncStatusFromEvent(event.payload.orderId, OrderStatus.CONFIRMED);
       },
     );
@@ -334,6 +348,8 @@ export class OrdersService implements OnModuleInit {
       driverFeeShare: split.driverFeeShare ?? '0.00',
       platformFeeShare: split.platformFeeShare ?? '0.00',
       driverCancelFeeShare: split.driverCancelFeeShare ?? '0.00',
+      commissionRate: split.commissionRate ?? null,
+      commissionAmount: split.commissionAmount ?? null,
     };
   }
 

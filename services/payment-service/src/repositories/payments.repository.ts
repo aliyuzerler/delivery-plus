@@ -145,6 +145,21 @@ export class PaymentsRepository {
    * Faz 2.3 (#223): records the PSP's payment id on a still-PENDING payment. Atomic on PENDING, so
    * a second initialize (customer retried) cannot race a callback that is already completing it.
    */
+  /**
+   * Faz 5.4: freeze the commission split on the charge — the effective rate and the
+   * restaurant's sub-merchant share. Only written when not already snapshotted, so a retry
+   * of the 3DS initialization never re-prices an in-flight charge.
+   */
+  async saveCommissionSnapshot(id: string, commissionRate: number, subMerchantPrice: string | null): Promise<boolean> {
+    const result = await this.repo
+      .createQueryBuilder()
+      .update(Payment)
+      .set({ commissionRate, subMerchantPrice } as never)
+      .where('id = :id AND "commissionRate" IS NULL', { id })
+      .execute();
+    return (result.affected ?? 0) > 0;
+  }
+
   async saveProviderInit(id: string, provider: string, providerPaymentId: string, providerData?: Record<string, unknown>): Promise<boolean> {
     // jsonb alanlar QueryDeepPartialEntity ile Record tipini kabul etmediğinden yazma noktasında
     // bilinçli dönüşüm; okuma tarafı Record olarak tip güvenli kalıyor.

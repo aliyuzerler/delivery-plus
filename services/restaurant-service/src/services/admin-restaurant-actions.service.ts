@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { EntityManager } from 'typeorm';
-import { AdminAudit, AppError, AuditActor, NotFoundError } from '@food-delivery/shared';
+import { AdminAudit, AppError, AuditActor, BadRequestError, NotFoundError } from '@food-delivery/shared';
 import { RestaurantsRepository } from '../repositories/restaurants.repository';
 import { Restaurant } from '../entities/restaurant.entity';
 import { OutboxRelayService } from '../common/outbox.module';
@@ -118,6 +118,42 @@ export class AdminRestaurantActionsService {
     await this.restaurantsService.forget(id);
     this.outbox.kick();
     return { restaurantId: id, deliveryRadiusKm };
+  }
+
+  /**
+   * Faz 5.4: set or clear the restaurant's marketplace commission rate (0–0.25; null = the
+   * platform default). Audited like the radius (#307): before/after in the reason-required trail.
+   * The rate is read at checkout and snapshotted on the order, so this never rewrites history.
+   */
+  async setCommissionRateForStaff(
+    actor: AuditActor,
+    id: string,
+    commissionRate: number | null,
+    reason: string,
+  ): Promise<{ restaurantId: string; commissionRate: number | null }> {
+    const restaurant = await this.restaurants.findById(id);
+    if (!restaurant) throw new NotFoundError(`Restaurant ${id} not found`);
+    const before = restaurant.commissionRate === null || restaurant.commissionRate === undefined ? null : Number(restaurant.commissionRate);
+    if (commissionRate !== null && (commissionRate < 0 || commissionRate > 0.25)) {
+      throw new BadRequestError('commissionRate must be a fraction in [0, 0.25], e.g. 0.12 for 12%');
+    }
+    await this.restaurants.transaction(async (manager) => {
+      await manager.update(Restaurant, id, { commissionRate });
+      await AdminAudit.record(manager, {
+        actor,
+        permission: 'ops.act',
+        action: 'restaurant.commission_rate',
+        targetType: 'RESTAURANT',
+        targetId: id,
+        reason,
+        before: { commissionRate: before },
+        after: { commissionRate },
+        service: SERVICE,
+      });
+    });
+    await this.restaurantsService.forget(id);
+    this.outbox.kick();
+    return { restaurantId: id, commissionRate };
   }
 
   /** SUSPENDED → CLOSED; the owner opens it when ready. */

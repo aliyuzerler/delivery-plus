@@ -183,7 +183,7 @@ export class OrdersRepository {
    * redelivered or out-of-order events can't undo what is known. Independent of the order status, so
    * a payment that completes after the order was cancelled is still recorded.
    */
-  async recordPaymentStatus(id: string, status: string): Promise<void> {
+  async recordPaymentStatus(id: string, status: string, commission?: { rate: number; amount: string }): Promise<void> {
     // Statuses only move forward: PENDING → COMPLETED/FAILED → REFUNDED (#56). REFUNDED is final, and a
     // refund can arrive without its completion ever being recorded (the order was cancelled first).
     const replaceable =
@@ -192,15 +192,25 @@ export class OrdersRepository {
         : status === 'REFUNDED'
           ? '("paymentStatus" IS NULL OR "paymentStatus" <> \'REFUNDED\')'
           : '("paymentStatus" IS NULL OR "paymentStatus" = \'PENDING\')';
-    await this.repo.query(`UPDATE "orders" SET "paymentStatus" = $1 WHERE "id" = $2 AND ${replaceable}`, [status, id]);
+    // Faz 5.4: the COMPLETED event freezes the charge's commission split on the order, first
+    // write wins — a replayed event never re-prices a completed order.
+    const snapshot = commission
+      ? ', "commissionRate" = COALESCE("commissionRate", $3), "commissionAmount" = COALESCE("commissionAmount", $4)'
+      : '';
+    const params: unknown[] = commission ? [status, id, commission.rate, commission.amount] : [status, id];
+    await this.repo.query(`UPDATE "orders" SET "paymentStatus" = $1${snapshot} WHERE "id" = $2 AND ${replaceable}`, params);
   }
 
   /** The internal fee split of an order (#145); null for an unknown order. */
-  findFeeSplit(id: string): Promise<Pick<Order, 'id' | 'deliveryFee' | 'driverFeeShare' | 'platformFeeShare' | 'driverCancelFeeShare'> | null> {
+  findFeeSplit(
+    id: string,
+  ): Promise<Pick<Order, 'id' | 'deliveryFee' | 'driverFeeShare' | 'platformFeeShare' | 'driverCancelFeeShare' | 'commissionRate' | 'commissionAmount'> | null> {
     return this.repo
       .createQueryBuilder('o')
       .select(['o.id', 'o.deliveryFee'])
       .addSelect(['o.driverFeeShare', 'o.platformFeeShare', 'o.driverCancelFeeShare'])
+      // Faz 5.4: the marketplace commission snapshot rides along for the 360 views.
+      .addSelect(['o.commissionRate', 'o.commissionAmount'])
       .where('o.id = :id', { id })
       .getOne();
   }
@@ -293,17 +303,19 @@ export class OrdersRepository {
    * whatever the server's time zone). Cancelled and failed orders count: staff see the demand.
    */
   /**
-   * Faz 3.3 (#220): the platform's commission per Istanbul day, for payment-service's finance
-   * views. Grouped by the ORDER's creation day (the fee split is fixed at checkout; payment-day
-   * joins live in another service) — the panel labels it as order-day based.
+   * Faz 3.3 (#220), Faz 5.4: the platform's commission per Istanbul day, for payment-service's
+   * finance views. `commissionAmount` (the marketplace cut of the charge, frozen at payment)
+   * wins; a NULL (pre-5.4 order) falls back to the delivery-fee platform share. Grouped by the
+   * ORDER's creation day (the fee split is fixed at checkout; payment-day joins live in another
+   * service) — the panel labels it as order-day based.
    */
   async findCommissionDaily(fromIso: string, toIso: string): Promise<{ date: string; commissionTotal: string; orderCount: number }[]> {
     return (await this.repo.query(
       `SELECT to_char(("createdAt" AT TIME ZONE 'Europe/Istanbul')::date, 'YYYY-MM-DD') AS "date",
-              COALESCE(sum("platformFeeShare"), 0)::text AS "commissionTotal",
+              COALESCE(sum(COALESCE("commissionAmount", "platformFeeShare")), 0)::text AS "commissionTotal",
               count(*)::int AS "orderCount"
         FROM "orders"
-        WHERE "platformFeeShare" IS NOT NULL
+        WHERE "platformFeeShare" IS NOT NULL OR "commissionAmount" IS NOT NULL
           AND "createdAt" >= (date_trunc('day', $1::timestamptz AT TIME ZONE 'Europe/Istanbul') AT TIME ZONE 'Europe/Istanbul')
           AND "createdAt" <  (date_trunc('day', $2::timestamptz AT TIME ZONE 'Europe/Istanbul') AT TIME ZONE 'Europe/Istanbul') + interval '1 day'
         GROUP BY 1 ORDER BY 1`,

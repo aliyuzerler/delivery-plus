@@ -17,6 +17,10 @@ export interface PaymentPayload {
   status: string; // PENDING, PROCESSING, COMPLETED, FAILED, REFUNDED
   /** On payment.refunded (#56): the refund record. The refunded amount is `amount` (always the whole payment). */
   refundId?: string;
+  /** Faz 5.4: the commission rate this charge was priced with (restaurant override, else platform default). Absent from events published before Faz 5.4. */
+  commissionRate?: number;
+  /** Faz 5.4: the restaurant's sub-merchant share after that commission; absent when the charge settled on the platform account (or predates Faz 5.4). */
+  subMerchantPrice?: number;
 }
 
 export interface PaymentEvent extends BaseEvent<PaymentPayload> {

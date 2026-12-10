@@ -26,6 +26,25 @@ export class RestaurantSettlementClient {
     private readonly systemToken: SystemTokenService,
   ) {}
 
+  /**
+   * Faz 5.4: the restaurant's own marketplace commission rate (null = the platform default).
+   * SYSTEM token, internal route — the settlement pattern. Fail closed like getSettlement:
+   * a charge must not split money on stale knowledge.
+   */
+  async getCommissionRate(restaurantId: string): Promise<number | null> {
+    const safeRestaurantId = assertValidUuidV4(restaurantId, 'restaurantId');
+    const response = await fetch(`${this.config.restaurantServiceUrl}/internal/restaurants/${safeRestaurantId}/commission-rate`, {
+      headers: { Authorization: await this.systemToken.mint() },
+    });
+    if (response.status === 404) return null;
+    if (!response.ok) {
+      this.logger.warn(`restaurant-service commission-rate lookup failed (HTTP ${response.status})`);
+      throw new Error(`Commission-rate lookup for restaurant ${safeRestaurantId} failed (HTTP ${response.status})`);
+    }
+    const body = (await response.json()) as { commissionRate: number | null };
+    return body.commissionRate;
+  }
+
   async getSettlement(restaurantId: string): Promise<RestaurantSettlement | null> {
     const safeRestaurantId = assertValidUuidV4(restaurantId, 'restaurantId');
     const response = await fetch(`${this.config.restaurantServiceUrl}/internal/restaurants/${safeRestaurantId}/settlement`, {

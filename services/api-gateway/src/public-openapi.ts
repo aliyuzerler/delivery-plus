@@ -87,6 +87,7 @@ export const SERVICE_DEFINITIONS = [
         },
       },
       { method: 'patch', path: '/:id/delivery-radius', summary: 'Set a restaurant delivery radius (admin only)', auth: true, statusCode: 200 },
+      { method: 'patch', path: '/:id/commission-rate', summary: "Set the restaurant's marketplace commission rate (admin only; null = platform default)", auth: true, statusCode: 200 },
       { method: 'post', path: '/:id/image-upload-url', summary: 'Create a presigned restaurant image upload URL', auth: true, statusCode: 201 },
       { method: 'post', path: '/:id/image-confirm', summary: 'Confirm and save a restaurant image', auth: true, statusCode: 201 },
     ],
@@ -334,6 +335,30 @@ const STAFF_USER_FIELDS = {
  * AdminRestaurantsService, ...); the backend E2E validates real responses against them, so a drift fails CI.
  */
 export const ADMIN_RESPONSE_SCHEMAS = {
+  CommissionRateResult: {
+    type: 'object',
+    required: ['restaurantId', 'commissionRate'],
+    properties: {
+      restaurantId: { type: 'string', format: 'uuid' },
+      commissionRate: { type: 'number', nullable: true, description: 'The rate now in effect; null = the platform default.' },
+    },
+  },
+  DeliveryRadiusResult: {
+    type: 'object',
+    required: ['restaurantId', 'deliveryRadiusKm'],
+    properties: {
+      restaurantId: { type: 'string', format: 'uuid' },
+      deliveryRadiusKm: { type: 'number', nullable: true, description: 'The radius now in effect, in km; null = the platform default.' },
+    },
+  },
+  ZoneAssignmentResult: {
+    type: 'object',
+    required: ['restaurantId', 'zoneIds'],
+    properties: {
+      restaurantId: { type: 'string', format: 'uuid' },
+      zoneIds: { type: 'array', items: { type: 'string', format: 'uuid' } },
+    },
+  },
   // Faz 5.1: a staff-defined delivery zone as the admin API returns it.
   AdminZoneRow: {
     type: 'object',
@@ -457,6 +482,7 @@ export const ADMIN_RESPONSE_SCHEMAS = {
       latitude: { type: 'number', nullable: true },
       longitude: { type: 'number', nullable: true },
       deliveryRadiusKm: { ...nullableString, description: "This restaurant's own radius in km as a decimal string; null uses the platform default." },
+      commissionRate: { type: 'number', nullable: true, description: "Faz 5.4: this restaurant's own commission rate as a fraction (0.12 = 12%); null = the platform default." },
       contactPhone: { ...nullableString, description: 'Masked (#317); reveal it with POST /api/admin/restaurants/{id}/reveal.' },
       submittedAt: nullableDateTime,
       approvedAt: nullableDateTime,
@@ -851,6 +877,7 @@ export const ADMIN_SERVICE_DEFINITIONS: readonly {
         statusCode: 201,
         response: 'object',
         responseSchema: 'AdminZoneRow',
+        auditAction: 'zone.create',
         requestBody: {
           required: ['name', 'latitude', 'longitude', 'radiusKm', 'deliveryFee', 'reason'],
           properties: {
@@ -871,6 +898,7 @@ export const ADMIN_SERVICE_DEFINITIONS: readonly {
         statusCode: 200,
         response: 'object',
         responseSchema: 'AdminZoneRow',
+        auditAction: 'zone.update',
         requestBody: {
           required: ['reason'],
           properties: {
@@ -891,6 +919,8 @@ export const ADMIN_SERVICE_DEFINITIONS: readonly {
         permissions: ['ops.act'],
         statusCode: 200,
         response: 'object',
+        responseSchema: 'AdminZoneRow',
+        auditAction: 'zone.delete',
         requestBody: { required: ['reason'], properties: { reason: { type: 'string', minLength: 3, maxLength: 500 } } },
       },
       {
@@ -943,10 +973,29 @@ export const ADMIN_SERVICE_DEFINITIONS: readonly {
         permissions: ['ops.act'],
         statusCode: 200,
         response: 'object',
+        responseSchema: 'DeliveryRadiusResult',
+        auditAction: 'restaurant.delivery_radius',
         requestBody: {
           required: ['deliveryRadiusKm', 'reason'],
           properties: {
             deliveryRadiusKm: { type: 'number', minimum: 0.01, maximum: 50, nullable: true },
+            reason: { type: 'string', minLength: 3, maxLength: 500 },
+          },
+        },
+      },
+      {
+        method: 'patch',
+        path: '/{id}/commission-rate',
+        summary: "Set or clear the restaurant's marketplace commission rate (ops.act, reason required; null = platform default)",
+        permissions: ['ops.act'],
+        statusCode: 200,
+        response: 'object',
+        responseSchema: 'CommissionRateResult',
+        auditAction: 'restaurant.commission_rate',
+        requestBody: {
+          required: ['commissionRate', 'reason'],
+          properties: {
+            commissionRate: { type: 'number', minimum: 0, maximum: 0.25, nullable: true, example: 0.12, description: 'Fraction; null returns the restaurant to the platform default.' },
             reason: { type: 'string', minLength: 3, maxLength: 500 },
           },
         },
@@ -1073,6 +1122,8 @@ export const ADMIN_SERVICE_DEFINITIONS: readonly {
         permissions: ['ops.act'],
         statusCode: 200,
         response: 'object',
+        responseSchema: 'ZoneAssignmentResult',
+        auditAction: 'restaurant.zones',
         requestBody: {
           required: ['zoneIds', 'reason'],
           properties: {
@@ -1687,6 +1738,15 @@ const baseSchemas = {
     required: ['deliveryRadiusKm'],
     properties: {
       deliveryRadiusKm: { type: 'number', exclusiveMinimum: 0, maximum: 50, example: 5 },
+      reason: { type: 'string', minLength: 3, maxLength: 500 },
+    },
+  },
+  UpdateCommissionRateRequest: {
+    type: 'object',
+    required: ['reason'],
+    properties: {
+      commissionRate: { type: 'number', minimum: 0, maximum: 0.25, nullable: true, example: 0.12, description: 'Fraction; null = the platform default.' },
+      reason: { type: 'string', minLength: 3, maxLength: 500 },
     },
   },
   PublicRestaurant: {
@@ -2173,6 +2233,17 @@ export function generatePublicOpenApiDocument() {
           description: 'RestaurantNotApproved: an owner can open (OPEN or BUSY) only an approved restaurant (details.approvalStatus)',
           content: errorContent,
         };
+      }
+
+      if (service.service === 'restaurants' && route.method === 'patch' && route.path === '/:id/commission-rate') {
+        operation.requestBody = {
+          required: true,
+          content: { 'application/json': { schema: { $ref: '#/components/schemas/UpdateCommissionRateRequest' } } },
+        };
+        operation.responses['200'].content = {
+          'application/json': { schema: { $ref: '#/components/schemas/CommissionRateResult' } },
+        };
+        operation.responses['403'] = { description: 'ops.act required' };
       }
 
       if (service.service === 'restaurants' && route.method === 'patch' && route.path === '/:id/delivery-radius') {

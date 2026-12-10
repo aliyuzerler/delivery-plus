@@ -667,6 +667,7 @@ describe('OrdersService', () => {
       await (await handlerFor(PaymentEventType.COMPLETED))({ payload: { orderId: 'order-1' } });
 
       expect(orders.recordPaymentStatus).toHaveBeenNthCalledWith(1, 'order-1', 'PENDING');
+      // Faz 5.4: an event without the commission snapshot passes no third argument (pre-5.4 events).
       expect(orders.recordPaymentStatus).toHaveBeenNthCalledWith(2, 'order-1', 'COMPLETED');
       expect(orders.updateStatus).not.toHaveBeenCalled();
     });
@@ -894,10 +895,16 @@ describe('OrdersService', () => {
         driverFeeShare: '12.50',
         platformFeeShare: '12.50',
         driverCancelFeeShare: '6.25',
+        // Faz 5.4: a pre-5.4 order carries no commission snapshot — null, not a zero.
+        commissionRate: null,
+        commissionAmount: null,
       });
 
       orders.findFeeSplit.mockResolvedValueOnce({ id: 'old', deliveryFee: null, driverFeeShare: null, platformFeeShare: null, driverCancelFeeShare: null } as any);
       await expect(service.getFeeSplit('old')).resolves.toMatchObject({ deliveryFee: '0.00', driverFeeShare: '0.00' });
+
+      orders.findFeeSplit.mockResolvedValueOnce({ id: 'faz54', deliveryFee: '25.00', driverFeeShare: '12.50', platformFeeShare: '12.50', driverCancelFeeShare: '6.25', commissionRate: 0.12, commissionAmount: '21.60' } as any);
+      await expect(service.getFeeSplit('faz54')).resolves.toMatchObject({ commissionRate: 0.12, commissionAmount: '21.60' });
 
       orders.findFeeSplit.mockResolvedValueOnce(null);
       await expect(service.getFeeSplit('nope')).rejects.toThrow(NotFoundError);

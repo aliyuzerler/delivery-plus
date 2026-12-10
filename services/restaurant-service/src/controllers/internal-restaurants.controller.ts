@@ -84,6 +84,21 @@ export class InternalRestaurantsController {
    * sub-merchant key or why there is none. Payment-service only; 404 when the owner has not
    * submitted a payout profile yet (a normal state, not an error).
    */
+  /**
+   * Faz 5.4: the restaurant's effective marketplace commission rate — its own override, or
+   * null when it is on the platform default (payment-service then uses PAYMENT_COMMISSION_RATE).
+   * HMAC-signed internal request (the settlement pattern), so payment-service prices the
+   * sub-merchant split at checkout with the same rate the admin panel manages.
+   */
+  @Get(':id/commission-rate')
+  @UseGuards(InternalAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  async commissionRate(@Param('id', new ParseUUIDPipe()) id: string): Promise<{ commissionRate: number | null }> {
+    const restaurant = await this.restaurants.findById(id);
+    if (!restaurant) throw new NotFoundException(`Restaurant ${id} not found`);
+    return { commissionRate: restaurant.commissionRate ?? null };
+  }
+
   @Get(':id/settlement')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.SYSTEM)

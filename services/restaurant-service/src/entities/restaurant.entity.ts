@@ -44,6 +44,14 @@ export class Restaurant {
   @Column({ type: 'numeric', precision: 5, scale: 2, nullable: true })
   deliveryRadiusKm!: string | null;
 
+  /**
+   * Faz 5.4: this restaurant's marketplace commission rate as a fraction (0.12 = 12 %).
+   * NULL = the platform default (payment-service's PAYMENT_COMMISSION_RATE, today 10 %).
+   * The rate that applied is snapshotted on the order at checkout, so later changes never
+   * alter an existing order's split.
+   */
+  commissionRate?: number | null;
+
   @Column({ type: 'enum', enum: RestaurantStatus, default: RestaurantStatus.CLOSED })
   status!: RestaurantStatus;
 

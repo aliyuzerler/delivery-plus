@@ -20,6 +20,8 @@ export interface StaffRestaurantRow {
   latitude: number | null;
   longitude: number | null;
   deliveryRadiusKm: string | null;
+  /** Faz 5.4: the restaurant's own commission rate; null = the platform default. */
+  commissionRate: number | null;
   contactPhone: string | null;
   submittedAt: Date | null;
   approvedAt: Date | null;
@@ -120,6 +122,7 @@ const toRow = (restaurant: Restaurant, names: Map<string, string> | null): Staff
   latitude: restaurant.latitude,
   longitude: restaurant.longitude,
   deliveryRadiusKm: restaurant.deliveryRadiusKm,
+  commissionRate: restaurant.commissionRate ?? null,
   // #317 (owner decision): masked; POST /admin/restaurants/:id/reveal shows it, audited.
   contactPhone: maskPhone(restaurant.contactPhone),
   submittedAt: restaurant.submittedAt,

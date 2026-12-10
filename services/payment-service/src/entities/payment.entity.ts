@@ -65,6 +65,18 @@ export class Payment {
   @Column({ type: 'varchar', length: 64, nullable: true })
   providerPaymentId?: string | null;
 
+  /**
+   * Faz 5.4: the commission rate that applied at the moment of the charge — the restaurant's
+   * own override, else the platform default. Frozen here so later rate changes never rewrite
+   * this charge's split. Null on payments created before Faz 5.4.
+   */
+  @Column({ type: 'real', nullable: true })
+  commissionRate?: number | null;
+
+  /** Faz 5.4: the restaurant's sub-merchant share of `amount` after that commission; null when the charge settled on the platform account (or predates Faz 5.4). */
+  @Column({ type: 'decimal', precision: 12, scale: 2, nullable: true })
+  subMerchantPrice?: string | null;
+
   /** Reconciliation data from the charge (e.g. iyzipico `itemTransactions`, for item refunds). */
   @Column({ type: 'jsonb', nullable: true })
   providerData?: Record<string, unknown> | null;

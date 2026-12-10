@@ -1818,6 +1818,68 @@
         }
       }
     },
+    "/api/restaurants/{id}/commission-rate": {
+      "patch": {
+        "summary": "Set the restaurant's marketplace commission rate (admin only; null = platform default)",
+        "tags": [
+          "restaurants"
+        ],
+        "operationId": "restaurants_patch_api_restaurants_id_commission_rate",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommissionRateResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid JWT"
+          },
+          "403": {
+            "description": "ops.act required"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCommissionRateRequest"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/restaurants/{id}/image-upload-url": {
       "post": {
         "summary": "Create a presigned restaurant image upload URL",
@@ -6406,6 +6468,32 @@
             "exclusiveMinimum": 0,
             "maximum": 50,
             "example": 5
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
+          }
+        }
+      },
+      "UpdateCommissionRateRequest": {
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "properties": {
+          "commissionRate": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 0.25,
+            "nullable": true,
+            "example": 0.12,
+            "description": "Fraction; null = the platform default."
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
           }
         }
       },
