@@ -2,129 +2,129 @@
   <img src="./assets/logo_nest.png" alt="Delivery Plus" width="420">
 </p>
 
-<h3 align="center">A cloud-native, event-driven microservices platform for on-demand delivery</h3>
+<h3 align="center">Talep üzerine teslimat için bulut-yerlisi, olay güdümlü bir mikroservis platformu</h3>
 
 <p align="center">
-  <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-red.svg" alt="License: MIT"></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-red.svg" alt="Lisans: MIT"></a>
   <img src="https://img.shields.io/badge/node-22-red.svg" alt="Node 22">
   <img src="https://img.shields.io/badge/NestJS-10-red.svg?logo=nestjs&logoColor=white" alt="NestJS 10">
   <img src="https://img.shields.io/badge/TypeScript-5-red.svg?logo=typescript&logoColor=white" alt="TypeScript">
-  <img src="https://img.shields.io/badge/Docker-ready-red.svg?logo=docker&logoColor=white" alt="Docker Ready">
+  <img src="https://img.shields.io/badge/Docker-ready-red.svg?logo=docker&logoColor=white" alt="Docker Hazır">
   <img src="https://img.shields.io/badge/PostgreSQL-16-red.svg?logo=postgresql&logoColor=white" alt="PostgreSQL 16">
   <img src="https://img.shields.io/badge/Redis-cache-red.svg?logo=redis&logoColor=white" alt="Redis">
   <img src="https://img.shields.io/badge/Kafka-events-red.svg?logo=apachekafka&logoColor=white" alt="Kafka">
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/PRs-welcome-red.svg" alt="PRs Welcome">
-  <img src="https://img.shields.io/badge/open%20source-yes-red.svg" alt="Open Source">
+  <img src="https://img.shields.io/badge/PRs-welcome-red.svg" alt="PR'ler Beklenir">
+  <img src="https://img.shields.io/badge/open%20source-yes-red.svg" alt="Açık Kaynak">
   <a href="https://github.com/Delivery-Plus0/delivery-plus/actions/workflows/ci.yml"><img src="https://github.com/Delivery-Plus0/delivery-plus/actions/workflows/ci.yml/badge.svg?branch=dev" alt="CI"></a>
-  <img src="https://img.shields.io/badge/code%20style-eslint-red.svg" alt="Code Style: ESLint">
-  <img src="https://img.shields.io/badge/tests-jest-red.svg?logo=jest&logoColor=white" alt="Tests: Jest (workspace tests)">
+  <img src="https://img.shields.io/badge/code%20style-eslint-red.svg" alt="Kod Stili: ESLint">
+  <img src="https://img.shields.io/badge/tests-jest-red.svg?logo=jest&logoColor=white" alt="Testler: Jest (workspace testleri)">
 </p>
 
 <p align="center">
-  <a href="#-the-delivery-plus-platform">Platform</a> ·
-  <a href="#-project-status">Status</a> ·
-  <a href="#-architecture">Architecture</a> ·
-  <a href="#-tech-stack">Tech Stack</a> ·
-  <a href="#-services">Services</a> ·
-  <a href="#-getting-started">Getting Started</a> ·
-  <a href="#-testing">Testing</a> ·
-  <a href="#-contributing">Contributing</a> ·
-  <a href="#contributors">Contributors</a> ·
-  <a href="#-license">License</a>
+  <a href="#-delivery-plus-platformu">Platform</a> ·
+  <a href="#-proje-durumu">Durum</a> ·
+  <a href="#-mimari">Mimari</a> ·
+  <a href="#-teknoloji-yığını">Teknoloji Yığını</a> ·
+  <a href="#-servisler">Servisler</a> ·
+  <a href="#-başlarken">Başlarken</a> ·
+  <a href="#-test">Test</a> ·
+  <a href="#-katkıda-bulunma">Katkıda Bulunma</a> ·
+  <a href="#katkıcılar">Katkıcılar</a> ·
+  <a href="#-lisans">Lisans</a>
 </p>
 
 ---
 
-## <img src="./assets/icons/overview.png" width="26" valign="middle"> Overview
+## <img src="./assets/icons/overview.png" width="26" valign="middle"> Genel Bakış
 
-**Delivery Plus** is a backend food-delivery platform built as independently deployable **microservices** that communicate over REST and **Kafka** events. Domain responsibilities are separated across auth, users, restaurants, menus, carts, orders, payments, drivers, deliveries, tracking, and notifications. PostgreSQL-backed services own relational data; cart and tracking use Redis; images live in S3-compatible object storage, uploaded directly by clients through presigned POST policies; the gateway owns no domain data.
+**Delivery Plus**, REST ve **Kafka** olayları üzerinden haberleşen, bağımsız dağıtılabilir **mikroservisler** olarak kurulmuş bir yemek teslimat backend platformudur. Etki alanı sorumlulukları kimlik doğrulama, kullanıcılar, restoranlar, menüler, sepetler, siparişler, ödemeler, sürücüler, teslimatlar, takip ve bildirimler arasında ayrılmıştır. PostgreSQL destekli servisler ilişkisel veriyi sahiplenir; sepet ve takip Redis kullanır; görseller S3 uyumlu nesne deposunda yaşar ve istemciler tarafından ön imzalı POST politikalarıyla doğrudan yüklenir; gateway hiçbir etkialanı verisi sahiplenmez.
 
-For a one-page status of what is implemented, partial, or missing today, see [`.project-context/16-current-state.md`](./.project-context/16-current-state.md).
+Bugün uygulanmış, kısmen uygulanmış veya eksik olanların tek sayfalık durumu için [`.project-context/16-current-state.md`](./.project-context/16-current-state.md) dosyasına bakın.
 
-This is the **backend** of the Delivery Plus platform — no frontend/UI is included here by design. The customer, driver and restaurant apps live in companion repositories (below) and, like any third-party client, talk to the platform only through the **API Gateway**.
+Bu depo Delivery Plus platformunun **backend** parçasıdır — tasarım gereği burada frontend/UI yoktur. Müşteri, sürücü ve restoran uygulamaları eş depolarda yaşar (aşağıda) ve herhangi bir üçüncü taraf istemci gibi platformla yalnızca **API Gateway** üzerinden konuşur.
 
-## <img src="./assets/icons/overview.png" width="26" valign="middle"> The Delivery Plus platform
+## <img src="./assets/icons/overview.png" width="26" valign="middle"> Delivery Plus platformu
 
-Delivery Plus connects three roles around one order: a **customer** orders from a **restaurant**, the restaurant prepares it, the platform dispatches a **driver**, and everyone follows the same order and delivery state in real time.
+Delivery Plus tek bir siparişin etrafında üç rolü birleştirir: bir **müşteri** bir **restorandan** sipariş verir, restoran hazırlar, platform bir **sürücü** görevlendirir ve herkes aynı sipariş ile teslimat durumunu gerçek zamanlı izler.
 
 ```text
 Delivery Plus  (github.com/Delivery-Plus0)
 │
-├── delivery-plus                  Backend platform (this repository)
-│   └── 12 NestJS services behind one API Gateway · Kafka events · PostgreSQL · Redis · S3
+├── delivery-plus                  Backend platform (bu depo)
+│   └── tek API Gateway arkasında 12 NestJS servisi · Kafka olayları · PostgreSQL · Redis · S3
 │
-├── delivery-plus-customer-app     Customer app (Expo / React Native: Android, iOS, web)
-│   └── browse · cart · checkout · order status · live driver tracking · alerts
+├── delivery-plus-customer-app     Müşteri uygulaması (Expo / React Native: Android, iOS, web)
+│   └── gezinme · sepet · ödeme · sipariş durumu · canlı sürücü takibi · uyarılar
 │
-├── delivery-plus-driver-app       Driver app (Expo / React Native)
-│   └── online/offline · automatic job assignment · pickup → delivered · location sharing
+├── delivery-plus-driver-app       Sürücü uygulaması (Expo / React Native)
+│   └── çevrimiçi/çevrimdışı · otomatik iş ataması · teslim alma → teslim etme · konum paylaşımı
 │
-└── delivery-plus-restaurant-app   Restaurant app (Expo / React Native, web-first)
-    └── incoming orders · kitchen workflow (preparing → ready for pickup) · availability
+└── delivery-plus-restaurant-app   Restoran uygulaması (Expo / React Native, web öncelikli)
+    └── gelen siparişler · mutfak akışı (hazırlanıyor → teslim almaya hazır) · müsaitlik
 ```
 
-| Repository | Responsibility | Visibility |
+| Depo | Sorumluluk | Görünürlük |
 |---|---|---|
-| [`delivery-plus`](https://github.com/Delivery-Plus0/delivery-plus) | Business rules, data, events, auth and the public API. The single source of truth for order, payment, delivery and tracking state; also hosts the project-wide issue tracker and roadmap milestones. | Public |
-| [`delivery-plus-customer-app`](https://github.com/Delivery-Plus0/delivery-plus-customer-app) | The customer experience. | Public |
-| [`delivery-plus-driver-app`](https://github.com/Delivery-Plus0/delivery-plus-driver-app) | The driver experience. | Public |
-| [`delivery-plus-restaurant-app`](https://github.com/Delivery-Plus0/delivery-plus-restaurant-app) | The restaurant experience. | Public |
-| `delivery-plus-admin-app` | The staff console (operations, support, onboarding, finance). Built from Production 3 on. | Private |
+| [`delivery-plus`](https://github.com/Delivery-Plus0/delivery-plus) | İş kuralları, veri, olaylar, kimlik doğrulama ve genel API. Sipariş, ödeme, teslimat ve takip durumunun tek doğruluk kaynağı; proje genelindeki issue takipçisini ve yol haritası kilometre taşlarını da barındırır. | Herkese açık |
+| [`delivery-plus-customer-app`](https://github.com/Delivery-Plus0/delivery-plus-customer-app) | Müşteri deneyimi. | Herkese açık |
+| [`delivery-plus-driver-app`](https://github.com/Delivery-Plus0/delivery-plus-driver-app) | Sürücü deneyimi. | Herkese açık |
+| [`delivery-plus-restaurant-app`](https://github.com/Delivery-Plus0/delivery-plus-restaurant-app) | Restoran deneyimi. | Herkese açık |
+| `delivery-plus-admin-app` | Personel konsolu (operasyon, destek, kayıt, finans). Production 3'ten itibaren kurulur. | Özel |
 
-The customer, driver and restaurant apps share one UI kit, kept byte-identical against [`clients/kit-manifest.json`](./clients/kit-manifest.json) in this repository. It covers dialogs, sheets, toasts, sessions, the email-code screen, and Arabic/English with RTL. The admin app joins it in Production 3.
+Müşteri, sürücü ve restoran uygulamaları tek bir UI kit kullanır ve bu depodaki [`clients/kit-manifest.json`](./clients/kit-manifest.json) ile bayt bayt aynı tutulur. Kit diyalogları, sayfaları, bildirimleri, oturumları, e-posta kodu ekranını ve sağdan sola (RTL) Arapça/İngilizce'yi kapsar. Admin uygulaması Production 3'te bu kile katılır.
 
-How they interact: every app calls the API Gateway over HTTPS with a JWT whose role (`CUSTOMER`, `DRIVER`, `RESTAURANT_OWNER`) decides what it may do; the apps never talk to each other or to individual services. State changes flow through the backend (for example: restaurant marks an order ready → `order.ready_for_pickup` → automatic dispatch assigns an online driver → the driver app sees the job → the customer app shows the driver and the live map). Each app's E2E suite runs against this repository's isolated E2E stack, and the customer app's business flow drives all three apps in one browser.
+Etkileşim şekli: her uygulama API Gateway'e HTTPS üzerinden, rolü (`CUSTOMER`, `DRIVER`, `RESTAURANT_OWNER`) ne yapabileceğine karar veren bir JWT ile çağrı yapar; uygulamalar birbirine veya servislerin bireysel uçlarına asla konuşmaz. Durum değişiklikleri backend üzerinden akar (örnek: restoran bir siparişi hazır işaretler → `order.ready_for_pickup` → otomatik görevlendirme çevrimiçi bir sürücü atar → sürücü uygulaması işi görür → müşteri uygulaması sürücüyü ve canlı haritayı gösterir). Her uygulamanın E2E testleri bu deponun izole E2E yığınına karşı çalışır; müşteri uygulamasının iş akışı testi üç uygulamayı tek tarayıcıda birlikte kullanır.
 
-## <img src="./assets/icons/overview.png" width="26" valign="middle"> Project status
+## <img src="./assets/icons/overview.png" width="26" valign="middle"> Proje durumu
 
-Honest status, tracked in this repository's [milestones](https://github.com/Delivery-Plus0/delivery-plus/milestones) and the [production roadmap](./docs/roadmap/production.md). Details per area: [`.project-context/16-current-state.md`](./.project-context/16-current-state.md).
+Dürüst durum, bu deponun [kilometre taşlarında](https://github.com/Delivery-Plus0/delivery-plus/milestones) ve [üretim yol haritasında](./docs/roadmap/production.md) izlenir. Alan bazlı ayrıntılar: [`.project-context/16-current-state.md`](./.project-context/16-current-state.md).
 
-**Implemented**
-- **Accounts:**
-  - customer, driver, restaurant owner and staff (admin) roles;
-  - 15-minute access tokens with rotating refresh tokens, where reusing an old refresh token ends the session;
-  - sign-out everywhere, account suspension and staff permissions;
-  - services call each other as a separate `SYSTEM` identity;
-  - email verification by a 6-digit code (Amazon SES);
-  - phone verification by SMS code, and password change and reset by SMS code;
-  - per-client rate limits behind proxies (`TRUSTED_PROXY_HOPS`).
-- **Catalogue and ordering:**
-  - restaurants, menus with categories, images, availability and archiving;
-  - an atomic Redis cart;
-  - checkout with a server-side delivery fee (EGP);
-  - idempotent order creation, cancellation and refund rules, reject-with-reason for restaurants.
-- **Events:** order and delivery events go through a transactional outbox; Kafka consumers deduplicate, retry, and park failures in dead-letter topics.
-- **Payments:** **simulated** only, with no real card provider yet. The simulator refuses to run in production.
-- **Delivery:**
-  - automatic dispatch to verified drivers only;
-  - the delivery lifecycle (assigned → picked up → in transit → delivered);
-  - a driver earnings ledger and wallet;
-  - customers rate drivers.
-- **Live tracking:** the driver's location is bound to the active delivery, with server-sent events and a polling fallback, and a customer-safe driver card.
-- **Notifications:** in-app, localized by message key (Arabic and English). No push notifications yet.
-- **Media:** S3-compatible uploads through presigned POST.
+**Uygulanmış**
+- **Hesaplar:**
+  - müşteri, sürücü, restoran sahibi ve personel (admin) rolleri;
+  - 15 dakikalık erişim belirteçleri ve dönen yenileme belirteçleri; eski bir yenileme belirtecinin yeniden kullanımı oturumu sonlandırır;
+  - her yerden çıkış, hesap askıya alma ve personel yetkileri;
+  - servisler birbirine ayrı bir `SYSTEM` kimliği olarak çağrı yapar;
+  - 6 haneli kodla e-posta doğrulama (Amazon SES);
+  - SMS koduyla telefon doğrulama ve SMS koduyla şifre değiştirme/sıfırlama;
+  - vekil sunucular arkasında istemci başına hız sınırları (`TRUSTED_PROXY_HOPS`).
+- **Katalog ve sipariş:**
+  - restoranlar; kategoriler, görseller, müsaitlik ve arşivleme içeren menüler;
+  - atomik bir Redis sepeti;
+  - sunucu tarafında hesaplanan teslimat ücretiyle ödeme (EGP);
+  - eşgüçlü (idempotent) sipariş oluşturma, iptal ve iade kuralları, restoran için gerekçeli reddetme.
+- **Olaylar:** sipariş ve teslimat olayları işlemsel outbox'tan geçer; Kafka tüketicileri yinelenenleri ayıklar, yeniden dener ve başarısızlıkları dead-letter konularına park eder.
+- **Ödemeler:** yalnızca **simüle**; henüz gerçek kart sağlayıcısı yok. Simülatör üretimde çalışmayı reddeder.
+- **Teslimat:**
+  - yalnızca doğrulanmış sürücülere otomatik görevlendirme;
+  - teslimat yaşam döngüsü (atandı → teslim alındı → yolda → teslim edildi);
+  - sürücü kazanç defteri ve cüzdan;
+  - müşteriler sürücüleri puanlar.
+- **Canlı takip:** sürücünün konumu etkin teslimata bağlıdır; sunucudan gönderilen olaylar (SSE) ve yoklama yedeği vardır; müşteri güvenli bir sürücü kartı gösterilir.
+- **Bildirimler:** uygulama içi, mesaj anahtarıyla yerelleştirilmiş (Arapça ve İngilizce). Henüz push bildirimi yok.
+- **Medya:** ön imzalı POST ile S3 uyumlu yüklemeler.
 
-**In progress:** the [production roadmap](./docs/roadmap/production.md), 10 milestones from a hotfix to a paid pilot.
-- **Production 0** (hotfix) is done.
-- **Production 1** (accounts and sessions) is done in this repository. The apps' password change and reset screens are the last open part.
-- **Production 2** (onboarding and service area) has started with fair, longest-idle dispatch (#210).
+**Devam ediyor:** [üretim yol haritası](./docs/roadmap/production.md) — bir hotfix'ten ücretli pilota 10 kilometre taşı.
+- **Production 0** (hotfix) tamamlandı.
+- **Production 1** (hesaplar ve oturumlar) bu depoda tamamlandı. Uygulamaların şifre değiştirme/sıfırlama ekranları son açık parçadır.
+- **Production 2** (kayıt ve hizmet alanı) adil, en uzun boştaki sürücüye görevlendirme (#210) ile başladı.
 
-**Planned / not built yet** (see the roadmap):
-- Driver and restaurant onboarding, delivery areas (M2).
-- The admin console (M3–M4).
-- Staging, hardening and the NestJS upgrade (M5).
-- Real payments, settlements and payouts (M6).
-- Real SMS, push notifications, background location (M7).
-- ETA estimation (the contract exists, no estimator).
+**Planlı / henüz kurulmadı** (yol haritasına bakın):
+- Sürücü ve restoran kaydı, teslimat alanları (M2).
+- Admin konsolu (M3–M4).
+- Staging, sertleştirme ve NestJS yükseltmesi (M5).
+- Gerçek ödemeler, mutabakat ve ödemeler (M6).
+- Gerçek SMS, push bildirimleri, arka planda konum (M7).
+- Tahmini varım süresi (sözleşme var, tahminci yok).
 
-## <img src="./assets/icons/architecture.png" width="26" valign="middle"> Architecture
+## <img src="./assets/icons/architecture.png" width="26" valign="middle"> Mimari
 
 ```mermaid
 flowchart LR
-    Client[Client Apps] --> GW[API Gateway]
+    Client[İstemci Uygulamaları] --> GW[API Gateway]
 
     GW --> AUTH[Auth Service]
     GW --> USER[User Service]
@@ -154,15 +154,15 @@ flowchart LR
     PAY -.->|payment.events| KAFKA
     DEL -.->|delivery.events| KAFKA
 
-    KAFKA -.->|payment + delivery events| ORD
-    KAFKA -.->|order, payment, delivery events| NOTIF
+    KAFKA -.->|payment + delivery olayları| ORD
+    KAFKA -.->|order, payment, delivery olayları| NOTIF
 
-    CART -.->|carts| REDIS[(Redis)]
-    TRK -.->|live location| REDIS
+    CART -.->|sepetler| REDIS[(Redis)]
+    TRK -.->|canlı konum| REDIS
 
-    USER -.->|avatars| S3[(S3-compatible storage)]
-    REST -.->|images| S3
-    MENU -.->|images| S3
+    USER -.->|avatarlar| S3[(S3 uyumlu depo)]
+    REST -.->|görseller| S3
+    MENU -.->|görseller| S3
 
     AUTH --> PG[(PostgreSQL)]
     USER --> PG
@@ -175,133 +175,133 @@ flowchart LR
     NOTIF --> PG
 ```
 
-Every service is self-contained and shares a common foundation through the internal `shared` library. The shared package provides enums, transition helpers, Kafka/Redis helpers, S3 media storage, internal service authentication, JWT and role guards, logging, and common NestJS utilities. Redis is also used for caching, rate limits, and internal-auth nonces, which the diagram omits for readability. Kafka consumers deduplicate events per consumer group in Redis, retry a failing handler three times, then park the message in a `<topic>.dlq` dead-letter topic that `npm run kafka:dlq` can list and replay; events are keyed by `orderId`. Order and delivery events go through a transactional outbox (written in the same database transaction as the state change, then relayed to Kafka); payment-service still publishes directly, at most once per payment status.
+Her servis kendi başına yeterlidir ve iç `shared` kütüphanesiyle ortak bir temeli paylaşır. Shared paketi enum'lar, geçiş yardımcıları, Kafka/Redis yardımcıları, S3 medya deposu, servis içi kimlik doğrulama, JWT ve rol korumaları, günlükleme ve genel NestJS yardımcılarını sağlar. Redis ayrıca önbellekleme, hız sınırları ve diyagramın okunabilirlik için atladığı servis-içi kimlik doğnecessiz (nonce) değerleri için kullanılır. Kafka tüketicileri olayları tüketici grubu başına Redis'te yinelenenlerden ayıklar, başarısız bir işleyiciyi üç kez dener, sonra mesajı `npm run kafka:dlq` ile listelenip yeniden oynatılabilen bir `<topic>.dlq` dead-letter konusuna park eder; olaylar `orderId` ile anahtarlanır. Sipariş ve teslimat olayları işlemsel bir outbox'tan geçer (durum değişikliğiyle aynı veritabanı işleminde yazılır, sonra Kafka'ya aktarılır); payment-service hâlâ doğrudan, ödeme durumu başına en fazla bir kez yayımlar.
 
-## <img src="./assets/icons/tech_stack.png" width="26" valign="middle"> Tech Stack
+## <img src="./assets/icons/tech_stack.png" width="26" valign="middle"> Teknoloji Yığını
 
-| Layer | Technology |
+| Katman | Teknoloji |
 |---|---|
-| Runtime | Node.js 22 LTS |
-| Language | TypeScript 5 |
+| Çalışma ortamı | Node.js 22 LTS |
+| Dil | TypeScript 5 |
 | Framework | NestJS 10 |
-| Database | PostgreSQL 16 |
-| Cache / Real-time state | Redis 7 |
-| Messaging / Events | Apache Kafka |
-| Media storage | S3-compatible object storage (SeaweedFS in local dev/test) |
-| Containerization | Docker & Docker Compose |
-| Testing | Jest (unit + e2e) |
-| Shared internals | Custom `shared` package (events, guards, filters, utils) |
+| Veritabanı | PostgreSQL 16 |
+| Önbellek / Gerçek zamanlı durum | Redis 7 |
+| Mesajlaşma / Olaylar | Apache Kafka |
+| Medya deposu | S3 uyumlu nesne deposu (yerel geliştirme/testte SeaweedFS) |
+| Konteynerleştirme | Docker & Docker Compose |
+| Test | Jest (birim + e2e) |
+| Paylaşılan iç parçalar | Özel `shared` paketi (olaylar, korumalar, filtreler, yardımcılar) |
 
-## <img src="./assets/icons/services.png" width="26" valign="middle"> Services
+## <img src="./assets/icons/services.png" width="26" valign="middle"> Servisler
 
-| Service | Responsibility |
+| Servis | Sorumluluk |
 |---|---|
-| `api-gateway` | Single entry point and routing; blocks internal routes and refuses service tokens from outside; forwards the client IP for rate limits |
-| `auth-service` | Credentials, access and refresh tokens, sessions, account status, staff permissions, email verification, password change and reset |
-| `user-service` | User profiles, avatars, Egyptian phone numbers and SMS codes |
-| `restaurant-service` | Restaurant records, status and images |
-| `menu-service` | Menu categories and items, availability, images, archiving |
-| `cart-service` | Shopping cart (Redis-backed, compare-and-set writes) |
-| `order-service` | Order lifecycle, delivery fee, cancellation rules, outbox events |
-| `payment-service` | Payments and refunds (simulated provider) |
-| `driver-service` | Driver profiles, verification gate, availability and the dispatch queue |
-| `delivery-service` | Automatic dispatch, delivery lifecycle, driver earnings ledger, ratings |
-| `tracking-service` | Live location tracking (Redis-backed, server-sent events) |
-| `notification-service` | In-app notifications for every order stage |
-| `audit-service` | Append-only log of every staff action (staff routes only) |
+| `api-gateway` | Tek giriş noktası ve yönlendirme; servis içi rotaları engeller, dışarıdan gelen sistem belirteçlerini reddeder; hız sınırları için istemci IP'sini iletir |
+| `auth-service` | Kimlik bilgileri, erişim ve yenileme belirteçleri, oturumlar, hesap durumu, personel yetkileri, e-posta doğrulama, şifre değiştirme ve sıfırlama |
+| `user-service` | Kullanıcı profilleri, avatarlar, Mısır telefon numaraları ve SMS kodları |
+| `restaurant-service` | Restoran kayıtları, durumu ve görselleri |
+| `menu-service` | Menü kategorileri ve ürünleri, müsaitlik, görseller, arşivleme |
+| `cart-service` | Alışveriş sepeti (Redis destekli, karşılaştır-ve-kur yazmalar) |
+| `order-service` | Sipariş yaşam döngüsü, teslimat ücreti, iptal kuralları, outbox olayları |
+| `payment-service` | Ödemeler ve iadeler (simüle sağlayıcı) |
+| `driver-service` | Sürücü profilleri, doğrulama kapısı, müsaitlik ve görevlendirme kuyruğu |
+| `delivery-service` | Otomatik görevlendirme, teslimat yaşam döngüsü, sürücü kazanç defteri, puanlar |
+| `tracking-service` | Canlı konum takibi (Redis destekli, sunucudan gönderilen olaylar) |
+| `notification-service` | Her sipariş aşaması için uygulama içi bildirimler |
+| `audit-service` | Her personel işleminin yalnızca-eklenebilir günlüğü (yalnızca personel rotaları) |
 
-Every service, including the API Gateway, exposes a `/health` route used by Compose healthchecks. These are liveness checks; they do not prove that Kafka, Redis, or downstream services are reachable. Services generally follow `controllers → services → repositories/entities`, with variations by service.
+API Gateway dahil her servis, Compose sağlık kontrollerinin kullandığı bir `/health` ucu sunar. Bunlar yaşayış kontrolleridir; Kafka, Redis veya aşağı akış servislerine ulaşılabilirliği kanıtlamazlar. Servisler genelde `controllers → services → repositories/entities` desenini izler; servise göre farklılıklar vardır.
 
-## <img src="./assets/icons/getting_started.png" width="26" valign="middle"> Getting Started
+## <img src="./assets/icons/getting_started.png" width="26" valign="middle"> Başlarken
 
-### Prerequisites
+### Ön koşullar
 
-- **Node.js 22** (22.15 or newer). CI and the Docker images use Node 22.
-- **Docker** with Compose v2 (Docker Desktop on Windows/macOS). Give Docker at least **8 GB of memory**: the stack runs 12 services plus PostgreSQL, Redis, Kafka and object storage.
-- **Git.** On Windows, keep line endings as committed (`git config core.autocrlf input` or `false`): workflow files must stay LF.
+- **Node.js 22** (22.15 veya daha yenisi). CI ve Docker imajları Node 22 kullanır.
+- **Docker** ve Compose v2 (Windows/macOS'ta Docker Desktop). Docker'a en az **8 GB bellek** verin: yığın 12 servise ek olarak PostgreSQL, Redis, Kafka ve nesne deposunu çalıştırır.
+- **Git.** Windows'ta satır sonlarını işlendiği gibi tutun (`git config core.autocrlf input` veya `false`): iş akışı dosyaları LF kalmalıdır.
 
-### Run the backend locally
+### Backend'i yerelde çalıştırın
 
 ```bash
-# 1. Clone and install
+# 1. Klonlayın ve kurun
 git clone https://github.com/Delivery-Plus0/delivery-plus.git
 cd delivery-plus
 npm ci
 
-# 2. Start the development stack: infrastructure + all services. --wait returns once every
-#    healthcheck passes; the first build takes several minutes.
+# 2. Geliştirme yığınını başlatın: altyapı + tüm servisler. --wait her sağlık kontrolü
+#    geçtiğinde döner; ilk derleme birkaç dakika sürer.
 docker compose -f docker-compose.base.yml -f docker-compose.dev.yml up -d --build --wait --wait-timeout 300
 
-# 3. Check it is up
+# 3. Ayakta olduğunu doğrulayın
 curl http://localhost:3000/health
 
-# 4. Create sample data through the API Gateway, then run the critical-path check
+# 4. API Gateway üzerinden örnek veri oluşturun, sonra kritik yol kontrolünü çalıştırın
 npm run seed
 npm run e2e
 ```
 
-No `.env` file is needed for the development stack: `docker-compose.dev.yml` has safe local defaults. Copy [`.env.example`](./.env.example) to `.env` only to override them. Never commit `.env`.
+Geliştirme yığını için `.env` dosyası gerekmez: `docker-compose.dev.yml` güvenli yerel varsayılanlar içerir. Yalnızca bunları geçersiz kılmak için [`.env.example`](./.env.example) dosyasını `.env` olarak kopyalayın. `.env` dosyasını asla işlemeyin.
 
-**What runs where (development stack)**
+**Ne nerede çalışıyor (geliştirme yığını)**
 
-| What | Address |
+| Ne | Adres |
 | --- | --- |
-| API Gateway (the only entry point for clients) | `http://localhost:3000` |
-| Aggregated API docs (Swagger UI) | `http://localhost:3000/docs` |
-| Public OpenAPI contract (for Apidog/Postman) | [`docs/openapi/delivery-plus-public.json`](./docs/openapi/delivery-plus-public.json) |
-| Object storage (S3 API, SeaweedFS) | `http://localhost:9000` |
-| Kafka (for host tools) / Kafka UI | `localhost:9092` / `http://localhost:8085` |
+| API Gateway (istemciler için tek giriş noktası) | `http://localhost:3000` |
+| Birleşik API dokümanları (Swagger UI) | `http://localhost:3000/docs` |
+| Genel OpenAPI sözleşmesi (Apidog/Postman için) | [`docs/openapi/delivery-plus-public.json`](./docs/openapi/delivery-plus-public.json) |
+| Nesne deposu (S3 API, SeaweedFS) | `http://localhost:9000` |
+| Kafka (ana makine araçları için) / Kafka UI | `localhost:9092` / `http://localhost:8085` |
 
-The services, PostgreSQL and Redis aren't published to the host; everything goes through the gateway, as for real clients.
+Servisler, PostgreSQL ve Redis ana makineye yayınlanmaz; her şey, gerçek istemciler gibi, gateway üzerinden gider.
 
-**Accounts you can sign in with**
+**Oturum açabileceğiniz hesaplar**
 
-| Account | Created by | Email / password |
+| Hesap | Oluşturan | E-posta / şifre |
 | --- | --- | --- |
-| Customer, restaurant owner, driver | `npm run seed` | `customer@example.com`, `owner@example.com`, `driver@example.com` / `password123` |
-| Demo customer with orders in every state | `npm run seed:demo` | `demo.customer@example.com` / `password123`; each demo restaurant other than Burger Palace has its own owner, `<name>.owner@example.com` (one restaurant per owner, #208) |
-| Staff admin (all permissions) | the stack itself, at startup | `qa.admin@delivery-plus.test` / `Qa-Only-Admin-Passw0rd!` |
+| Müşteri, restoran sahibi, sürücü | `npm run seed` | `customer@example.com`, `owner@example.com`, `driver@example.com` / `password123` |
+| Her durumda siparişi olan demo müşteri | `npm run seed:demo` | `demo.customer@example.com` / `password123`; Burger Palace dışındaki her demo restoranın kendi sahibi vardır: `<isim>.owner@example.com` (sahip başına bir restoran, #208) |
+| Personel admin (tüm yetkiler) | yığın kendisi, açılışta | `qa.admin@delivery-plus.test` / `Qa-Only-Admin-Passw0rd!` |
 
-These are local test accounts only. On the development stack, new drivers are verified automatically (`DRIVER_AUTO_VERIFY`) and verification emails are kept in Redis instead of being sent (`EMAIL_PROVIDER=test`). SMS is disabled, so phone codes and password reset answer `503` here; use the E2E stack below to try them.
+Bunlar yalnızca yerel test hesaplarıdır. Geliştirme yığınında yeni sürücüler otomatik doğrulanır (`DRIVER_AUTO_VERIFY`) ve doğrulama e-postaları gönderilmek yerine Redis'te tutulur (`EMAIL_PROVIDER=test`). SMS kapalıdır; telefon kodları ve şifre sıfırlama burada `503` döner; denemek için aşağıdaki E2E yığınını kullanın.
 
-**Stop or reset**
+**Durdurma veya sıfırlama**
 
 ```bash
-docker compose -f docker-compose.base.yml -f docker-compose.dev.yml down       # stop, keep the data
-docker compose -f docker-compose.base.yml -f docker-compose.dev.yml down -v    # stop and delete the data
+docker compose -f docker-compose.base.yml -f docker-compose.dev.yml down       # durdur, veriyi tut
+docker compose -f docker-compose.base.yml -f docker-compose.dev.yml down -v    # durdur ve veriyi sil
 ```
 
-### The E2E stack (what the apps' UI tests use)
+### E2E yığını (uygulamaların UI testlerinin kullandığı)
 
-An isolated copy with deterministic data, on different ports (gateway `:3100`, storage `:9100`), so it can run next to the development stack. It enables the test SMS and email senders, so every flow can be exercised.
+Belirleyici veriyle izole bir kopya, farklı portlarda (gateway `:3100`, depo `:9100`), böylece geliştirme yığınının yanında çalışabilir. Test SMS ve e-posta göndericilerini etkinleştirir; böylece her akış denenebilir.
 
 ```bash
-npm run e2e:start       # build, start and seed (writes e2e-seed-manifest.json)
-npm run e2e:env:reset   # wipe and start again
-npm run e2e:env:down    # stop and delete its volumes
+npm run e2e:start       # derle, başlat ve veri yükle (e2e-seed-manifest.json yazar)
+npm run e2e:env:reset   # sil ve yeniden başlat
+npm run e2e:env:down    # durdur ve birimlerini sil
 ```
 
-Details, test accounts and switches such as `JWT_EXPIRES_IN=60s` and `EMAIL_VERIFICATION_REQUIRED=true`: [`docs/e2e.md`](./docs/e2e.md).
+Ayrıntılar, test hesapları ve `JWT_EXPIRES_IN=60s` veya `EMAIL_VERIFICATION_REQUIRED=true` gibi anahtarlar: [`docs/e2e.md`](./docs/e2e.md).
 
-### Run an app against your backend
+### Bir uygulamayı backend'inize bağlayın
 
-Clone [`delivery-plus-customer-app`](https://github.com/Delivery-Plus0/delivery-plus-customer-app), [`delivery-plus-driver-app`](https://github.com/Delivery-Plus0/delivery-plus-driver-app) or [`delivery-plus-restaurant-app`](https://github.com/Delivery-Plus0/delivery-plus-restaurant-app). Each has a `.env.example` with `EXPO_PUBLIC_API_BASE_URL=http://localhost:3000`. Use `http://10.0.2.2:3000` from an Android emulator. Then `npm ci` and `npx expo start`, and sign in with a seeded account. See each app's README.
+[`delivery-plus-customer-app`](https://github.com/Delivery-Plus0/delivery-plus-customer-app), [`delivery-plus-driver-app`](https://github.com/Delivery-Plus0/delivery-plus-driver-app) veya [`delivery-plus-restaurant-app`](https://github.com/Delivery-Plus0/delivery-plus-restaurant-app) deposunu klonlayın. Her birinde `EXPO_PUBLIC_API_BASE_URL=http://localhost:3000` içeren bir `.env.example` vardır. Android emülatöründen `http://10.0.2.2:3000` kullanın. Sonra `npm ci` ve `npx expo start` çalıştırıp yüklenmiş bir hesapla oturum açın. Her uygulamanın README'sine bakın.
 
-### Troubleshooting
+### Sorun giderme
 
-- **A service stays unhealthy:** run `docker compose -f docker-compose.base.yml -f docker-compose.dev.yml logs <service>`. The usual causes are too little Docker memory, or a port already in use (3000, 9000, 9092, 8085).
-- **Out of memory or `npm ci` crashing during the first build:** build the images one at a time (`docker compose -f docker-compose.base.yml -f docker-compose.dev.yml build <service>` for each), then run step 2 again.
-- **`npm run seed` fails with ECONNREFUSED:** the stack isn't healthy yet; wait for step 2's `--wait` to finish.
-- **The production-like root `docker-compose.yml`** needs real secrets (`JWT_SECRET`, `SYSTEM_JWT_SECRET`, …) and refuses to start without them. For development, use the base + dev overlays above.
+- **Bir servis sağlıksız kalıyor:** `docker compose -f docker-compose.base.yml -f docker-compose.dev.yml logs <service>` çalıştırın. Genelde sebepler: Docker'a az bellek verilmesi veya kullanımda olan bir port (3000, 9000, 9092, 8085).
+- **Bellek yetersizliği veya ilk derlemede `npm ci` çöküyor:** imajları tek tek derleyin (her servis için `docker compose -f docker-compose.base.yml -f docker-compose.dev.yml build <service>`), sonra 2. adımı tekrar çalıştırın.
+- **`npm run seed` ECONNREFUSED ile başarısız:** yığın henüz sağlıklı değil; 2. adımın `--wait` bitmesini bekleyin.
+- **Üretim benzeri kök `docker-compose.yml`** gerçek sırlar ister (`JWT_SECRET`, `SYSTEM_JWT_SECRET`, …) ve bunlarsız açılmayı reddeder. Geliştirme için yukarıdaki base + dev katmanlarını kullanın.
 
-### Validate the other Compose layouts
+### Diğer Compose düzenlerini doğrulama
 
 ```bash
-# deterministic test layout
+# belirleyici test düzeni
 docker compose -f docker-compose.base.yml -f docker-compose.test.yml config --quiet
 
-# production-like validation (requires secrets explicitly)
-# These values are for Compose configuration validation only and must never be used for deployment.
+# üretim benzeri doğrulama (sırları açıkça ister)
+# Bu değerler yalnızca Compose yapılandırma doğrulaması içindir; asla dağıtım için kullanılmamalıdır.
 export POSTGRES_USER="compose_validation_user"
 export POSTGRES_PASSWORD="compose_validation_only_7f3c2b"
 export POSTGRES_USER_URLENCODED="compose_validation_user"
@@ -311,7 +311,7 @@ docker compose -f docker-compose.base.yml -f docker-compose.prod.yml config --qu
 ```
 
 ```powershell
-# PowerShell equivalent
+# PowerShell karşılığı
 $env:POSTGRES_USER="compose_validation_user"
 $env:POSTGRES_PASSWORD="compose_validation_only_7f3c2b"
 $env:POSTGRES_USER_URLENCODED="compose_validation_user"
@@ -320,86 +320,86 @@ $env:JWT_SECRET="compose_validation_only_jwt_9a41d8"
 docker compose -f docker-compose.base.yml -f docker-compose.prod.yml config --quiet
 ```
 
-### API documentation
+### API dokümanları
 
-The API Gateway aggregates every service's Swagger docs at `http://localhost:3000/docs`. Each service also serves its own at `/docs` on its port when you run it outside Compose. The public contract the apps use is generated into [`docs/openapi/delivery-plus-public.json`](./docs/openapi/delivery-plus-public.json) (`npm run openapi:generate`, checked by `npm run openapi:validate`).
+API Gateway her servisin Swagger dokümanlarını `http://localhost:3000/docs` adresinde birleştirir. Compose dışında çalıştırıldığında her servis kendiinkini kendi portunda `/docs` altında da sunar. Uygulamaların kullandığı genel sözleşme [`docs/openapi/delivery-plus-public.json`](./docs/openapi/delivery-plus-public.json) dosyasına üretilir (`npm run openapi:generate`, `npm run openapi:validate` ile denetlenir).
 
-See [`docs/deployment.md`](./docs/deployment.md) for the Compose variants, ports, and environment configuration. `npm run seed` bootstraps the sample environment through the API Gateway only. It is safe to rerun: existing accounts and catalog records are reused, while each run creates a new order/payment/delivery scenario. `npm run e2e` assumes the seed has completed successfully. For manual testing of the customer app, `npm run seed:demo` adds a richer catalog (6 restaurants across OPEN/BUSY/CLOSED, categorized menus with sold-out items, cover and avatar images) and a demo customer (`demo.customer@example.com` / `password123`) with a profile, a filled cart, notifications, and orders in delivered, cancelled, failed-payment, preparing, and on-the-way states. It is also rerunnable and does not interfere with `npm run seed` / `npm run e2e`.
+Compose desenleri, portlar ve ortam yapılandırması için [`docs/deployment.md`](./docs/deployment.md) dosyasına bakın. `npm run seed` örnek ortamı yalnızca API Gateway üzerinden kurar. Yeniden çalıştırılması güvenlidir: mevcut hesaplar ve katalog kayıtları yeniden kullanılır; her çalıştırma yeni bir sipariş/ödeme/teslimat senaryosu oluşturur. `npm run e2e`, veri yüklemesinin başarıyla bittiğini varsayar. Müşteri uygulamasını elle test etmek için `npm run seed:demo` daha zengin bir katalog (OPEN/BUSY/CLOSED durumlarında 6 restoran, tükenmiş ürünleriyle kategorize menüler, kapak ve avatar görselleri) ve bir demo müşteri (`demo.customer@example.com` / `password123`) ekler; profil, dolu sepet, bildirimler ve teslim edildi/iptal/başarısız ödeme/hazırlanıyor/yolda durumlarında siparişlerle. Bu da yeniden çalıştırılabilir ve `npm run seed` / `npm run e2e` ile karışmaz.
 
-## <img src="./assets/icons/testing.png" width="26" valign="middle"> Testing
+## <img src="./assets/icons/testing.png" width="26" valign="middle"> Test
 
 ```bash
-# unit tests for a given service
+# belirli bir servisin birim testleri
 npm run test --workspace=services/order-service
 
-# complete repository validation used by CI
+# CI'ın kullandığı tam depo doğrulaması
 npm run verify
 
-# API-level local bootstrap and critical-path validation
+# API düzeyinde yerel kurulum ve kritik yol doğrulaması
 npm run seed
 npm run e2e
 ```
 
-`npm run verify` runs every workspace's lint, unit tests and build. Run it before every pull request.
+`npm run verify` her workspace'in lint, birim testleri ve derlemesini çalıştırır. Her pull request öncesi çalıştırın.
 
-**CI on every pull request:**
+**Her pull request'te CI:**
 
-| Workflow | What it checks |
+| İş akışı | Ne denetler |
 | --- | --- |
-| **CI** / **PR Quality Gate** | Lint, build and unit tests of every workspace; Compose validation |
-| **Integration** | Starts the full stack, seeds it, and runs the critical-path workflow (`npm run e2e`) |
-| **Migration Verification** | Runs every service's migrations against PostgreSQL, plus the database integration tests |
-| **Docker Build** | Builds every service image and scans it with Trivy |
-| **Security** | CodeQL, `npm audit` (blocking on critical), Trivy filesystem and secret scan |
+| **CI** / **PR Kalite Kapısı** | Her workspace'in lint, derleme ve birim testleri; Compose doğrulaması |
+| **Integration** | Tam yığını başlatır, veri yükler ve kritik yol akışını çalıştırır (`npm run e2e`) |
+| **Migration Doğrulama** | Her servisin migrasyonlarını PostgreSQL'de, artı veritabanı entegrasyon testlerini çalıştırır |
+| **Docker Derleme** | Her servis imajını derler ve Trivy ile tarar |
+| **Güvenlik** | CodeQL, `npm audit` (kritikte engeller), Trivy dosya sistemi ve sır taraması |
 
-The customer, driver and restaurant repositories run their own Maestro UI suites against this repository's E2E stack, on every pull request and nightly.
+Müşteri, sürücü ve restoran depoları kendi Maestro UI testlerini bu deponun E2E yığınına karşı, her pull request'te ve gecelik olarak çalıştırır.
 
-## <img src="./assets/icons/docs.png" width="26" valign="middle"> Documentation
+## <img src="./assets/icons/docs.png" width="26" valign="middle"> Dokümantasyon
 
-- [`docs/roadmap/production.md`](./docs/roadmap/production.md): the production roadmap, rules for every issue, and owner decisions
-- [`.project-context/`](./.project-context/00-INDEX.md): the project's knowledge base. Start with `00-INDEX.md`, then `16-current-state.md`.
-- [`docs/architecture.md`](./docs/architecture.md): a deep dive into service boundaries and event flows
-- [`docs/deployment.md`](./docs/deployment.md): environment variables, ports, deployment guide
-- [`docs/services.md`](./docs/services.md): the per-service API reference
-- [`docs/e2e.md`](./docs/e2e.md): the isolated E2E stack and its test data
-- [`docs/runbooks/`](./docs/runbooks/README.md): operational guides, such as the first admin and Amazon SES email
-- [`docs/books/`](./docs/books/README.md): an engineering library built on this codebase
+- [`docs/roadmap/production.md`](./docs/roadmap/production.md): üretim yol haritası, her issue için kurallar ve sahip kararları
+- [`.project-context/`](./.project-context/00-INDEX.md): projenin bilgi tabanı. `00-INDEX.md` ile başlayın, sonra `16-current-state.md`.
+- [`docs/architecture.md`](./docs/architecture.md): servis sınırları ve olay akışlarına derinlemesine bakış
+- [`docs/deployment.md`](./docs/deployment.md): ortam değişkenleri, portlar, dağıtım rehberi
+- [`docs/services.md`](./docs/services.md): servis bazlı API referansı
+- [`docs/e2e.md`](./docs/e2e.md): izole E2E yığını ve test verisi
+- [`docs/runbooks/`](./docs/runbooks/README.md): operasyon rehberleri — ilk admin ve Amazon SES e-postası gibi
+- [`docs/books/`](./docs/books/README.md): bu kod tabanı üzerine kurulmuş bir mühendislik kitaplığı
 
-### Related repositories
+### İlgili depolar
 
-- [Delivery Plus Customer App](https://github.com/Delivery-Plus0/delivery-plus-customer-app) · [Driver App](https://github.com/Delivery-Plus0/delivery-plus-driver-app) · [Restaurant App](https://github.com/Delivery-Plus0/delivery-plus-restaurant-app)
+- [Delivery Plus Müşteri Uygulaması](https://github.com/Delivery-Plus0/delivery-plus-customer-app) · [Sürücü Uygulaması](https://github.com/Delivery-Plus0/delivery-plus-driver-app) · [Restoran Uygulaması](https://github.com/Delivery-Plus0/delivery-plus-restaurant-app)
 
-## <img src="./assets/icons/contributing.png" width="26" valign="middle"> Contributing
+## <img src="./assets/icons/contributing.png" width="26" valign="middle"> Katkıda bulunma
 
-Contributions are what make open source great. Please read [`CONTRIBUTING.md`](./CONTRIBUTING.md) and our [`CODE_OF_CONDUCT.md`](./CODE_OF_CONDUCT.md) before opening a PR.
+Katkılar açık kaynağı harika yapan şeydir. PR açmadan önce lütfen [`CONTRIBUTING.md`](./CONTRIBUTING.md) ve [`CODE_OF_CONDUCT.md`](./CODE_OF_CONDUCT.md) dosyalarını okuyun.
 
-1. **Pick an issue** from the lowest open [milestone](https://github.com/Delivery-Plus0/delivery-plus/milestones) whose **Depends on** issues are closed. Comment on it to claim it, and wait to be assigned. If it says **decision** and no comment records one, ask first.
-2. **Fork the repo** and branch from `dev`: `feat/<short-name>` or `fix/<short-name>`.
-3. **One issue per pull request.** Keep unrelated fixes for their own PR.
-4. **Add a test for every acceptance criterion.** Run `npm run verify`, and the E2E stack for service behaviour.
-5. **Update the docs in the same PR:** the OpenAPI spec, `docs/services/*.md` and `.project-context/16-current-state.md`.
-6. **Open the PR against `dev`** with `Closes #N` and a Conventional title (`feat(auth): …`, `fix(dispatch): …`), and fill in the template.
-7. **Reply to every review comment**, push the fixes, then re-request a review. Only a merged PR with all checks green counts as done.
+1. **Bir issue seçin** — **Depends on** issue'ları kapatılmış en düşük açık [kilometre taşından](https://github.com/Delivery-Plus0/delivery-plus/milestones). Üzerine hak iddia etmek için yorum yapın ve atanmanızı bekleyin. **decision** yazıyorsa ve kayıtlı bir karar yorumu yoksa önce sorun.
+2. **Depoyu fork'layın** ve `dev`'den dallanın: `feat/<kısa-ad>` veya `fix/<kısa-ad>`.
+3. **Her PR tek bir issue.** İlgisiz düzeltmeler için ayrı PR'lar açın.
+4. **Her kabul kriteri için bir test ekleyin.** `npm run verify` çalıştırın; servis davranışı için E2E yığınını da.
+5. **Dokümanları aynı PR'de güncelleyin:** OpenAPI şartnamesi, `docs/services/*.md` ve `.project-context/16-current-state.md`.
+6. **PR'ı `dev`'e açın** — `Closes #N` ile ve Conventional başlıkla (`feat(auth): …`, `fix(dispatch): …`) — ve şablonu doldurun.
+7. **Her inceleme yorumuna yanıt verin**, düzeltmeleri gönderin, sonra incelemeyi yeniden isteyin. Tamamlandı sayılması için tüm kontrolleri yeşil olan, birleşmiş tek bir PR yeter.
 
-Found a security issue? Please follow the process in [`SECURITY.md`](./SECURITY.md) instead of opening a public issue.
+Güvenlik sorunu mu buldunuz? Lütfen herkese açık bir issue açmak yerine [`SECURITY.md`](./SECURITY.md) içindeki süreci izleyin.
 
-### Contributors
+### Katkıcılar
 
-Thanks to everyone who has contributed to Delivery Plus. The graph updates itself as new contributions are merged.
+Delivery Plus'a katkıda bulunan herkese teşekkürler. Grafik, yeni katkılar birleştikçe kendini günceller.
 
 <a href="https://github.com/Delivery-Plus0/delivery-plus/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=Delivery-Plus0/delivery-plus" alt="Contributors to Delivery Plus">
+  <img src="https://contrib.rocks/image?repo=Delivery-Plus0/delivery-plus" alt="Delivery Plus katkıcıları">
 </a>
 
-See the [contribution activity](https://github.com/Delivery-Plus0/delivery-plus/graphs/contributors) and the [commit history](https://github.com/Delivery-Plus0/delivery-plus/commits/dev) for each contributor's share.
+Her katkıcının payı için [katkı etkinliğine](https://github.com/Delivery-Plus0/delivery-plus/graphs/contributors) ve [işleme geçmişine](https://github.com/Delivery-Plus0/delivery-plus/commits/dev) bakın.
 
-## <img src="./assets/icons/license.png" width="26" valign="middle"> License
+## <img src="./assets/icons/license.png" width="26" valign="middle"> Lisans
 
-Distributed under the **MIT License**. See [`LICENSE`](./LICENSE) for details.
+**MIT Lisansı** ile dağıtılır. Ayrıntılar için [`LICENSE`](./LICENSE) dosyasına bakın.
 
 ---
 
 <p align="center">
   <img src="./assets/icon.png" width="20" valign="middle">
-  Made by the Delivery Plus team
+  Delivery Plus ekibi tarafından yapıldı
 </p>
