@@ -2,7 +2,7 @@ import { Inject, Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { BadRequestError, ForbiddenError, InvalidStateTransitionError, NotFoundError, OrderStatus, ORDER_TRANSITIONS, PaginatedResult, RestaurantStatus, UserRole, isTransitionAllowed, KafkaConsumerService, OrderEventType, PaymentEventType, PaymentEvent, DeliveryEventType, DeliveryEvent, TOPICS, OrderEvent, generateCorrelationId, lifecycleEventId, ConflictError, OrderPayload, PhoneNotVerifiedError, MAX_CART_ITEM_QUANTITY, OutOfDeliveryAreaError, RestaurantUnavailableError, haversineKm, CURRENCY, Currency } from '@food-delivery/shared';
 import { DeliveryAddress, OrdersRepository } from '../repositories/orders.repository';
 import { OrderPaymentStatus, outcomeFor } from '../common/order-outcome';
-import { itemsSubtotal, priceOrder } from '../common/pricing';
+import { itemsSubtotal, priceOrder, toPiasters } from '../common/pricing';
 import { APP_CONFIG, AppConfig } from '../config/app-config';
 
 export interface OrderQuote {
@@ -249,6 +249,28 @@ export class OrdersService implements OnModuleInit {
     // Older clients and profile-only addresses have no coordinates; checkout remains compatible until they send them.
     const customerFirstName = await this.customerFirstName(authHeader);
 
+    // Faz 5.1: the zone covering the delivery point prices the fee; a restaurant assigned to
+    // zones is deliverable only inside them (the public list applies the same rule).
+    let zone: Awaited<ReturnType<RestaurantServiceClient['zoneAtPoint']>> = null;
+    if (delivery.latitude !== null && delivery.longitude !== null) {
+      zone = await this.restaurantClient.zoneAtPoint(delivery.latitude, delivery.longitude);
+    }
+    const assigned = restaurant.deliveryZones ?? [];
+    if (assigned.length && delivery.latitude !== null && delivery.longitude !== null) {
+      const inside = zone !== null && assigned.some((assignedZone) => assignedZone.id === zone?.id);
+      if (!inside) {
+        // The nearest assigned zone explains the refusal in the error details, like the radius does.
+        const nearest = assigned
+          .map((assignedZone) => ({
+            zone: assignedZone,
+            distanceKm: haversineKm(assignedZone.latitude, assignedZone.longitude, delivery.latitude!, delivery.longitude!),
+          }))
+          .sort((a, b) => a.distanceKm - b.distanceKm)[0];
+        throw new OutOfDeliveryAreaError(nearest.distanceKm, nearest.zone.radiusKm);
+      }
+    }
+    const policy = zone ? { ...this.config.pricing, deliveryFeePiasters: toPiasters(zone.deliveryFee) } : this.config.pricing;
+
     try {
       const order = await this.orders.create(
         customerId,
@@ -260,11 +282,12 @@ export class OrdersService implements OnModuleInit {
           quantity: item.quantity,
         })),
         // Fee and split are priced here and stored with the order (#145), from the re-checked items (#42).
-        priceOrder(itemsSubtotal(cart.items), this.config.pricing),
+        priceOrder(itemsSubtotal(cart.items), policy),
         idempotencyKey,
         delivery,
         (created) => orderEvent(created, OrderEventType.CREATED),
         customerFirstName,
+        zone ? { deliveryZoneId: zone.id, deliveryZoneName: zone.name, deliveryZoneFee: zone.deliveryFee } : null,
       );
       this.outbox.kick();
 
@@ -282,10 +305,16 @@ export class OrdersService implements OnModuleInit {
     }
   }
 
-  /** What checking out the current cart would cost (#145), priced by the same rules as the order. */
-  async quote(authHeader: string): Promise<OrderQuote> {
+  /**
+   * What checking out the current cart would cost (#145), priced by the same rules as the
+   * order. Faz 5.1: with a delivery point, the zone that covers it prices the fee — the
+   * same rule the order applies, so the quote and the order can never disagree.
+   */
+  async quote(authHeader: string, lat?: number, lng?: number): Promise<OrderQuote> {
     const cart = await this.cartClient.getCart(authHeader);
-    const { subtotalAmount, deliveryFee, totalAmount } = priceOrder(cart.items.length ? cart.total : 0, this.config.pricing);
+    const zone = lat !== undefined && lng !== undefined ? await this.restaurantClient.zoneAtPoint(lat, lng) : null;
+    const policy = zone ? { ...this.config.pricing, deliveryFeePiasters: toPiasters(zone.deliveryFee) } : this.config.pricing;
+    const { subtotalAmount, deliveryFee, totalAmount } = priceOrder(cart.items.length ? cart.total : 0, policy);
     return { subtotalAmount, deliveryFee, totalAmount, currency: CURRENCY };
   }
 

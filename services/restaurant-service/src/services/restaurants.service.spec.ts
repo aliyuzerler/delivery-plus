@@ -1,4 +1,5 @@
 import { RestaurantsService } from './restaurants.service';
+import type { ZonesRepository } from '../repositories/zones.repository';
 import { RestaurantsRepository } from '../repositories/restaurants.repository';
 import {
   BadRequestError,
@@ -18,6 +19,7 @@ describe('RestaurantsService', () => {
   let repo: jest.Mocked<RestaurantsRepository>;
   let storage: jest.Mocked<S3StorageService>;
   let cache: { getOrSet: jest.Mock; del: jest.Mock };
+  let zonesRepo: ZonesRepository;
   let menus: { menuReadiness: jest.Mock };
 
   const baseRestaurant: Restaurant = {
@@ -66,7 +68,8 @@ describe('RestaurantsService', () => {
     cache = { getOrSet: jest.fn((_key, callback) => callback()), del: jest.fn() };
 
     menus = { menuReadiness: jest.fn().mockResolvedValue({ categories: 1, availableItems: 1 }) };
-    service = new RestaurantsService(repo, cache as any, storage, { defaultDeliveryRadiusKm: 5 } as AppConfig, menus as unknown as MenuServiceClient);
+    zonesRepo = { zonesOfRestaurant: jest.fn().mockResolvedValue([]), listActiveZones: jest.fn().mockResolvedValue([]), activeZoneIdsByRestaurant: jest.fn().mockResolvedValue(new Map()) } as unknown as ZonesRepository;
+    service = new RestaurantsService(repo, cache as any, storage, { defaultDeliveryRadiusKm: 5 } as AppConfig, menus as unknown as MenuServiceClient, zonesRepo);
   });
 
   it('getById throws NotFoundError when missing', async () => {

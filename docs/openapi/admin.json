@@ -24,6 +24,10 @@
       "description": "drivers admin endpoints"
     },
     {
+      "name": "zones",
+      "description": "zones admin endpoints"
+    },
+    {
       "name": "restaurants",
       "description": "restaurants admin endpoints"
     },
@@ -1303,6 +1307,383 @@
         "x-audit-action": "driver.review_undo"
       }
     },
+    "/api/admin/zones": {
+      "get": {
+        "summary": "List delivery zones with their restaurant counts (ops.read)",
+        "description": "Requires staff permission: ops.read.",
+        "tags": [
+          "zones"
+        ],
+        "operationId": "admin_zones_get_api_admin_zones",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-permissions": [
+          "ops.read"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminZoneRow"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters or body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid JWT, or a SYSTEM token on an admin route"
+          },
+          "403": {
+            "description": "Staff token without the required permission"
+          }
+        }
+      },
+      "post": {
+        "summary": "Create a delivery zone: centre, radius and its own delivery fee (ops.act, reason required)",
+        "description": "Requires staff permission: ops.act.",
+        "tags": [
+          "zones"
+        ],
+        "operationId": "admin_zones_post_api_admin_zones",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-permissions": [
+          "ops.act"
+        ],
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "The resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminZoneRow"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters or body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid JWT, or a SYSTEM token on an admin route"
+          },
+          "403": {
+            "description": "Staff token without the required permission"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "required": [
+                  "name",
+                  "latitude",
+                  "longitude",
+                  "radiusKm",
+                  "deliveryFee",
+                  "reason"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 80
+                  },
+                  "latitude": {
+                    "type": "number",
+                    "minimum": -90,
+                    "maximum": 90
+                  },
+                  "longitude": {
+                    "type": "number",
+                    "minimum": -180,
+                    "maximum": 180
+                  },
+                  "radiusKm": {
+                    "type": "number",
+                    "minimum": 0.1,
+                    "maximum": 30
+                  },
+                  "deliveryFee": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 500,
+                    "description": "The zone delivery fee in TRY."
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 500
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/zones/{id}": {
+      "patch": {
+        "summary": "Update a zone: name, centre, radius, fee or active state (ops.act, reason required)",
+        "description": "Requires staff permission: ops.act.",
+        "tags": [
+          "zones"
+        ],
+        "operationId": "admin_zones_patch_api_admin_zones_id",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-permissions": [
+          "ops.act"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminZoneRow"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters or body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid JWT, or a SYSTEM token on an admin route"
+          },
+          "403": {
+            "description": "Staff token without the required permission"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "required": [
+                  "reason"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 80
+                  },
+                  "latitude": {
+                    "type": "number",
+                    "minimum": -90,
+                    "maximum": 90
+                  },
+                  "longitude": {
+                    "type": "number",
+                    "minimum": -180,
+                    "maximum": 180
+                  },
+                  "radiusKm": {
+                    "type": "number",
+                    "minimum": 0.1,
+                    "maximum": 30
+                  },
+                  "deliveryFee": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 500
+                  },
+                  "isActive": {
+                    "type": "boolean"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 500
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete a zone; refused while restaurants are still assigned to it (ops.act, reason required)",
+        "description": "Requires staff permission: ops.act.",
+        "tags": [
+          "zones"
+        ],
+        "operationId": "admin_zones_delete_api_admin_zones_id",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-permissions": [
+          "ops.act"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters or body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid JWT, or a SYSTEM token on an admin route"
+          },
+          "403": {
+            "description": "Staff token without the required permission"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "required": [
+                  "reason"
+                ],
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 500
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/zones/restaurant/{restaurantId}": {
+      "get": {
+        "summary": "The zones a restaurant serves, name-ordered (support.read)",
+        "description": "Requires staff permission: support.read.",
+        "tags": [
+          "zones"
+        ],
+        "operationId": "admin_zones_get_api_admin_zones_restaurant_restaurantId",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-permissions": [
+          "support.read"
+        ],
+        "parameters": [
+          {
+            "name": "restaurantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminZoneRow"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters or body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid JWT, or a SYSTEM token on an admin route"
+          },
+          "403": {
+            "description": "Staff token without the required permission"
+          }
+        }
+      }
+    },
     "/api/admin/restaurants": {
       "get": {
         "summary": "List restaurants of every approval status: status, name prefix, area (staff with support.read)",
@@ -1569,6 +1950,89 @@
           },
           "403": {
             "description": "Staff token without the required permission"
+          }
+        }
+      }
+    },
+    "/api/admin/restaurants/{id}/delivery-radius": {
+      "patch": {
+        "summary": "Set or clear the delivery radius as staff (ops.act, reason required)",
+        "description": "Requires staff permission: ops.act.",
+        "tags": [
+          "restaurants"
+        ],
+        "operationId": "admin_restaurants_patch_api_admin_restaurants_id_delivery_radius",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-permissions": [
+          "ops.act"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters or body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid JWT, or a SYSTEM token on an admin route"
+          },
+          "403": {
+            "description": "Staff token without the required permission"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "required": [
+                  "deliveryRadiusKm",
+                  "reason"
+                ],
+                "properties": {
+                  "deliveryRadiusKm": {
+                    "type": "number",
+                    "minimum": 0.01,
+                    "maximum": 50,
+                    "nullable": true
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 500
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -2111,6 +2575,145 @@
         "x-audit-action": "restaurant.review_undo"
       }
     },
+    "/api/admin/restaurants/{id}/zones": {
+      "get": {
+        "summary": "List the zones this restaurant serves (support.read)",
+        "description": "Requires staff permission: support.read.",
+        "tags": [
+          "restaurants"
+        ],
+        "operationId": "admin_restaurants_get_api_admin_restaurants_id_zones",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-permissions": [
+          "support.read"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminZoneRow"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters or body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid JWT, or a SYSTEM token on an admin route"
+          },
+          "403": {
+            "description": "Staff token without the required permission"
+          }
+        }
+      },
+      "put": {
+        "summary": "Replace the restaurant's zone assignments; an empty list returns it to the radius rule (ops.act, reason required)",
+        "description": "Requires staff permission: ops.act.",
+        "tags": [
+          "restaurants"
+        ],
+        "operationId": "admin_restaurants_put_api_admin_restaurants_id_zones",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-permissions": [
+          "ops.act"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters or body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid JWT, or a SYSTEM token on an admin route"
+          },
+          "403": {
+            "description": "Staff token without the required permission"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "required": [
+                  "zoneIds",
+                  "reason"
+                ],
+                "properties": {
+                  "zoneIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 500
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/auth/users/{id}/suspend": {
       "post": {
         "summary": "Suspend an account and end its sessions (staff with users.manage)",
@@ -2537,29 +3140,6 @@
           }
         },
         "x-audit-action": "staff.invite"
-      },
-      "get": {
-        "tags": [
-          "admin"
-        ],
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "summary": "List pending staff invitations (staff.manage)",
-        "responses": {
-          "200": {
-            "description": "Invitations still waiting",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StaffPendingInvitationsResponse"
-                }
-              }
-            }
-          }
-        }
       }
     },
     "/api/admin/auth/staff/{id}/permissions": {
@@ -3010,6 +3590,61 @@
           }
         }
       },
+      "AdminZoneRow": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "latitude",
+          "longitude",
+          "radiusKm",
+          "deliveryFee",
+          "isActive",
+          "restaurantCount"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 80
+          },
+          "latitude": {
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90
+          },
+          "longitude": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          },
+          "radiusKm": {
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 30
+          },
+          "deliveryFee": {
+            "type": "string",
+            "example": "29.90",
+            "description": "The zone delivery fee in TRY, as a decimal string."
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "restaurantCount": {
+            "type": "number",
+            "minimum": 0
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "StaffDriverRow": {
         "type": "object",
         "description": "One driver in the staff lists and the review queue (#214).",
@@ -3416,7 +4051,7 @@
       },
       "DriverDocumentReadUrl": {
         "type": "object",
-        "description": "A 5-minute URL to one document; every fetch of it is recorded in driver_document_access (#323).",
+        "description": "A short-lived URL to one document (#207, #323); the read is recorded.",
         "required": [
           "type",
           "version",
@@ -3436,20 +4071,26 @@
             ]
           },
           "version": {
-            "type": "integer",
-            "minimum": 1
+            "type": "integer"
           },
           "contentType": {
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "image/jpeg",
+              "image/png",
+              "application/pdf"
+            ]
           },
           "url": {
-            "type": "string"
+            "type": "string",
+            "description": "Valid for expiresIn seconds. Never store or log it."
           },
           "expiresIn": {
             "type": "integer",
-            "minimum": 1
+            "description": "Seconds."
           }
-        }
+        },
+        "additionalProperties": false
       },
       "DriverReviewUndoResult": {
         "type": "object",
@@ -4373,8 +5014,7 @@
           "id",
           "email",
           "permissions",
-          "expiresAt",
-          "invitationLink"
+          "expiresAt"
         ],
         "properties": {
           "id": {
@@ -4405,10 +5045,6 @@
           "expiresAt": {
             "type": "string",
             "format": "date-time"
-          },
-          "invitationLink": {
-            "type": "string",
-            "description": "The single-use accept link, also in the email; shown to staff.manage holders only (#216, Faz 3.5)."
           }
         },
         "additionalProperties": false
@@ -4509,59 +5145,6 @@
           }
         },
         "additionalProperties": false
-      },
-      "StaffPendingInvitation": {
-        "type": "object",
-        "description": "An invitation still waiting — not accepted, not expired (#216, Faz 3.5).",
-        "required": [
-          "id",
-          "email",
-          "permissions",
-          "invitedBy",
-          "createdAt",
-          "expiresAt"
-        ],
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "email": {
-            "type": "string"
-          },
-          "permissions": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "invitedBy": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "expiresAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        }
-      },
-      "StaffPendingInvitationsResponse": {
-        "type": "object",
-        "required": [
-          "items"
-        ],
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/StaffPendingInvitation"
-            }
-          }
-        }
       }
     }
   }

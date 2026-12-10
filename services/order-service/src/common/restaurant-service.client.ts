@@ -20,6 +20,11 @@ export interface RestaurantDto {
   deliveryRadiusKm: number;
   /** #208: always APPROVED from the public route; absent from a restaurant-service older than #208. */
   approvalStatus?: 'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'REJECTED';
+  /**
+   * Faz 5.1: the active zones this restaurant serves; empty (or absent from an older
+   * restaurant-service) means the plain radius rule applies.
+   */
+  deliveryZones?: { id: string; name: string; deliveryFee: string; latitude: number; longitude: number; radiusKm: number }[];
 }
 
 @Injectable()
@@ -39,6 +44,53 @@ export class RestaurantServiceClient {
 
     return (await response.json()) as RestaurantDto;
   }
+
+  /**
+   * Faz 5.1: asks restaurant-service which zone the delivery point falls in — the same rule
+   * the public list applies, so quote, order and listing always agree. The internal route
+   * is HMAC-signed like the ownership check. Returns null when no zone covers the point
+   * (the flat platform fee applies) — that is a normal state, not an error.
+   */
+  async zoneAtPoint(
+    lat: number,
+    lng: number,
+  ): Promise<{ id: string; name: string; deliveryFee: string; latitude: number; longitude: number; radiusKm: number } | null> {
+    const path = `/internal/zones/at-point?lat=${lat}&lng=${lng}`;
+    const timestamp = Math.floor(Date.now() / 1000).toString();
+    const nonce = randomUUID();
+    const signature = signInternalRequest({
+      method: 'GET',
+      path,
+      timestamp,
+      nonce,
+      body: {},
+      service: this.config.internalAuthService,
+      secret: this.config.internalAuthSecret,
+    });
+    const response = await fetch(`${this.config.restaurantServiceUrl}${path}`, {
+      method: 'GET',
+      headers: {
+        [INTERNAL_AUTH_HEADERS.service]: this.config.internalAuthService,
+        [INTERNAL_AUTH_HEADERS.timestamp]: timestamp,
+        [INTERNAL_AUTH_HEADERS.nonce]: nonce,
+        [INTERNAL_AUTH_HEADERS.signature]: signature,
+      },
+    });
+    if (!response.ok) {
+      throw new BadRequestError(`Failed to resolve the delivery zone of (${lat}, ${lng})`);
+    }
+    const body = (await response.json()) as {
+      zone: { id: string; name: string; deliveryFee: string; latitude: number; longitude: number; radiusKm: number } | null;
+    };
+    return body.zone;
+  }
+
+  /**
+   * Faz 5.1: asks restaurant-service which zone the delivery point falls in — the same rule
+   * the public list applies, so quote, order and listing always agree. The internal route
+   * is HMAC-signed like the ownership check. Returns null when no zone covers the point
+   * (the flat platform fee applies) — that is a normal state, not an error.
+   */
 
   async assertOwnership(restaurantId: string, requesterId: string): Promise<void> {
     const safeRestaurantId = assertValidUuidV4(restaurantId, 'restaurantId');

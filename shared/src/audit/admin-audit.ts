@@ -12,7 +12,7 @@ import { SqlExecutor, stageEvent } from '../outbox/outbox';
 export const ADMIN_ACTION_EVENT_TYPE = 'admin.action';
 
 /** What the staff member acted on. */
-export type AuditTargetType = 'USER' | 'DRIVER' | 'RESTAURANT' | 'ORDER' | 'DELIVERY' | 'PAYMENT' | 'MENU_ITEM' | 'STAFF';
+export type AuditTargetType = 'USER' | 'DRIVER' | 'RESTAURANT' | 'ORDER' | 'DELIVERY' | 'PAYMENT' | 'MENU_ITEM' | 'STAFF' | 'ZONE';
 
 /** The staff member behind an admin request: the JWT of a PermissionsGuard-protected route. */
 export interface AuditActor {

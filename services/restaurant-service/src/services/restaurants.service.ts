@@ -20,6 +20,7 @@ import { PublicRestaurantDto } from '../dto/public-restaurant.dto';
 import { Restaurant, RestaurantApprovalStatus } from '../entities/restaurant.entity';
 import { RestaurantReview } from '../entities/restaurant-review.entity';
 import { MenuServiceClient } from '../common/menu-service.client';
+import { ZonesRepository } from '../repositories/zones.repository';
 import { NotInReviewError, OwnerHasRestaurantError, SUBMITTABLE } from '../repositories/restaurants.repository';
 import { ReviewRestaurantApplicationDto } from '../dto/restaurant-application.dto';
 import {
@@ -66,6 +67,7 @@ export class RestaurantsService {
     private readonly storage: S3StorageService,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
     private readonly menus: MenuServiceClient,
+    private readonly zonesRepo: ZonesRepository,
   ) {}
 
   /** #208: a new restaurant is a DRAFT, and an owner can have one (409 RestaurantLimitReached). */
@@ -89,9 +91,18 @@ export class RestaurantsService {
     const restaurant = await this.getEntityById(id);
     // #215 (owner decision): a suspended restaurant is gone for customers, like an unapproved one.
     if (restaurant.approvalStatus !== 'APPROVED' || restaurant.status === RestaurantStatus.SUSPENDED) {
-      throw new NotFoundError(`Restaurant ${id} not found`);
+      throw new NotFoundError(`Restaurant ${restaurant.id} not found`);
     }
-    return this.toPublicRestaurant(restaurant);
+    // Faz 5.1: the active zones this restaurant serves, for the customer apps' fee display.
+    const zones = (await this.zonesRepo.zonesOfRestaurant(restaurant.id)).filter((zone) => zone.isActive);
+    return this.toPublicRestaurant(restaurant, undefined, zones.map((zone) => ({
+      id: zone.id,
+      name: zone.name,
+      deliveryFee: zone.deliveryFee,
+      latitude: zone.latitude,
+      longitude: zone.longitude,
+      radiusKm: Number(zone.radiusKm),
+    })));
   }
 
   async listMine(ownerId: string): Promise<OwnerRestaurantDto[]> {
@@ -202,8 +213,21 @@ export class RestaurantsService {
 
   async list(query: ListRestaurantsQueryDto): Promise<PaginatedResult<PublicRestaurantDto>> {
     const [items, total] = await this.restaurants.list(query, this.config.defaultDeliveryRadiusKm);
+    // Faz 5.1: each listed restaurant's active zones (empty for restaurants with no assignments).
+    const listedIds = items.map(({ restaurant }) => restaurant.id);
+    const zoneRows = await this.zonesRepo.listActiveZones();
+    const zoneById = new Map(zoneRows.map((zone) => [zone.id, {
+      id: zone.id, name: zone.name, deliveryFee: zone.deliveryFee,
+      latitude: zone.latitude, longitude: zone.longitude, radiusKm: Number(zone.radiusKm),
+    }]));
+    const zoneMap = await this.zonesRepo.activeZoneIdsByRestaurant(listedIds);
     return {
-      items: items.map(({ restaurant, distanceKm }) => this.toPublicRestaurant(restaurant, distanceKm)),
+      items: items.map(({ restaurant, distanceKm }) => {
+        const zones = (zoneMap.get(restaurant.id) ?? [])
+          .map((zoneId) => zoneById.get(zoneId))
+          .filter((z): z is NonNullable<typeof z> => Boolean(z));
+        return this.toPublicRestaurant(restaurant, distanceKm, zones);
+      }),
       page: query.page,
       limit: query.limit,
       total,
@@ -358,8 +382,13 @@ export class RestaurantsService {
     };
   }
 
-  private toPublicRestaurant(restaurant: Restaurant, distanceKm?: number): PublicRestaurantDto {
+  private toPublicRestaurant(
+    restaurant: Restaurant,
+    distanceKm?: number,
+    deliveryZones: PublicRestaurantDto['deliveryZones'] = [],
+  ): PublicRestaurantDto {
     return {
+      deliveryZones,
       id: restaurant.id,
       name: restaurant.name,
       description: restaurant.description,

@@ -1,5 +1,7 @@
+import { Type } from 'class-transformer';
+import { IsLatitude, IsLongitude, IsOptional } from 'class-validator';
 import { Body, Controller, Get, Headers, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth, ApiHeader } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiBearerAuth, ApiHeader, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   JwtAuthGuard,
   CurrentUser,
@@ -77,8 +79,8 @@ export class OrdersController {
   @UseGuards(RolesGuard)
   @Roles(UserRole.CUSTOMER)
   @ApiOperation({ summary: "Price the caller's current cart: subtotal, delivery fee and total in TRY (#145)" })
-  quote(@Headers('authorization') authHeader: string) {
-    return this.ordersService.quote(authHeader);
+  quote(@Headers('authorization') authHeader: string, @Query() query: QuoteQueryDto) {
+    return this.ordersService.quote(authHeader, query.lat, query.lng);
   }
 
   @Get(':id/fee-split')
@@ -105,4 +107,19 @@ export class OrdersController {
   ) {
     return this.ordersService.updateStatus(id, user.sub, user.role, dto);
   }
+}
+
+/** Faz 5.1: optional delivery point for the quote; without it the flat platform fee applies. */
+export class QuoteQueryDto {
+  @ApiPropertyOptional({ description: 'Drop-off latitude. Requires lng.', example: 41.01 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsLatitude({ message: 'lat must be a latitude' })
+  lat?: number;
+
+  @ApiPropertyOptional({ description: 'Drop-off longitude. Requires lat.', example: 28.97 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsLongitude({ message: 'lng must be a longitude' })
+  lng?: number;
 }

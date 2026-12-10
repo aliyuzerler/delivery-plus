@@ -179,12 +179,37 @@ export class RestaurantsRepository {
         )))
       `;
       const params = { lat: query.lat, lng: query.lng, defaultRadiusKm };
+      // Faz 5.1: a restaurant assigned to zones is visible only inside those zones (the plain
+      // radius rule keeps applying to restaurants with no assignments). One SQL condition, so
+      // pagination and the count stay correct.
+      const zoneDistanceExpression = `
+        6371 * 2 * ASIN(SQRT(LEAST(1,
+          POWER(SIN(RADIANS(z.latitude - :lat) / 2), 2)
+          + COS(RADIANS(:lat)) * COS(RADIANS(z.latitude))
+          * POWER(SIN(RADIANS(z.longitude - :lng) / 2), 2)
+        )))
+      `;
+
+
 
       qb.andWhere('r.latitude IS NOT NULL AND r.longitude IS NOT NULL')
         .addSelect(distanceExpression, 'distanceKm')
         .andWhere(
           // Quoted: TypeORM doesn't rewrite `r.deliveryRadiusKm` before `::`, and Postgres would fold it to lower case.
           `${distanceExpression} <= COALESCE("r"."deliveryRadiusKm"::double precision, :defaultRadiusKm)`,
+          params,
+        )
+        .andWhere(
+          `(
+            "r"."id" NOT IN (SELECT "restaurantId" FROM "restaurant_delivery_zones")
+            OR EXISTS (
+              SELECT 1
+              FROM "restaurant_delivery_zones" "rdz"
+              JOIN "delivery_zones" "z" ON "z"."id" = "rdz"."zoneId" AND "z"."isActive" = true
+              WHERE "rdz"."restaurantId" = "r"."id"
+                AND ${zoneDistanceExpression} <= "z"."radiusKm"::double precision
+            )
+          )`,
           params,
         );
 

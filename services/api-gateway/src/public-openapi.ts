@@ -110,7 +110,7 @@ export const SERVICE_DEFINITIONS = [
       { method: 'get', path: '', summary: 'List the current customer orders', auth: true, statusCode: 200 },
       { method: 'get', path: '/restaurant/:restaurantId', summary: 'List orders for a restaurant', auth: true, statusCode: 200 },
       { method: 'get', path: '/restaurant/:restaurantId/summary', summary: "Today's orders and item revenue for a restaurant (owner)", auth: true, statusCode: 200 },
-      { method: 'get', path: '/quote', summary: 'Price the current cart: subtotal, delivery fee and total (TRY)', auth: true, statusCode: 200 },
+      { method: 'get', path: '/quote', summary: 'Price the current cart: subtotal, delivery fee and total (TRY). Faz 5.1: lat/lng price the zone fee when the point is in a zone', auth: true, statusCode: 200, query: [{ name: 'lat', description: 'Drop-off latitude (with lng): prices the zone delivery fee.', schema: { type: 'number', minimum: -90, maximum: 90 } }, { name: 'lng', description: 'Drop-off longitude (with lat).', schema: { type: 'number', minimum: -180, maximum: 180 } }] },
       { method: 'get', path: '/:id', summary: 'Get an order by id', auth: true, statusCode: 200 },
       { method: 'patch', path: '/:id/status', summary: 'Transition an order status', auth: true, statusCode: 200 },
     ],
@@ -314,6 +314,22 @@ const STAFF_USER_FIELDS = {
  * AdminRestaurantsService, ...); the backend E2E validates real responses against them, so a drift fails CI.
  */
 export const ADMIN_RESPONSE_SCHEMAS = {
+  // Faz 5.1: a staff-defined delivery zone as the admin API returns it.
+  AdminZoneRow: {
+    type: 'object',
+    required: ['id', 'name', 'latitude', 'longitude', 'radiusKm', 'deliveryFee', 'isActive', 'restaurantCount'],
+    properties: {
+      id: { type: 'string', format: 'uuid' },
+      name: { type: 'string', minLength: 2, maxLength: 80 },
+      latitude: { type: 'number', minimum: -90, maximum: 90 },
+      longitude: { type: 'number', minimum: -180, maximum: 180 },
+      radiusKm: { type: 'number', minimum: 0.1, maximum: 30 },
+      deliveryFee: { type: 'string', example: '29.90', description: 'The zone delivery fee in TRY, as a decimal string.' },
+      isActive: { type: 'boolean' },
+      restaurantCount: { type: 'number', minimum: 0 },
+      createdAt: { type: 'string', format: 'date-time' },
+    },
+  },
   StaffDriverRow: record(
     {
       id: uuid,
@@ -795,6 +811,80 @@ export const ADMIN_SERVICE_DEFINITIONS: readonly {
     ],
   },
   {
+    service: 'zones',
+    publicPrefix: '/api/admin/zones',
+    routes: [
+      {
+        method: 'get',
+        path: '',
+        summary: 'List delivery zones with their restaurant counts (ops.read)',
+        permissions: ['ops.read'],
+        statusCode: 200,
+        response: 'object',
+        responseSchema: 'AdminZoneRow',
+      },
+      {
+        method: 'post',
+        path: '',
+        summary: 'Create a delivery zone: centre, radius and its own delivery fee (ops.act, reason required)',
+        permissions: ['ops.act'],
+        statusCode: 201,
+        response: 'object',
+        responseSchema: 'AdminZoneRow',
+        requestBody: {
+          required: ['name', 'latitude', 'longitude', 'radiusKm', 'deliveryFee', 'reason'],
+          properties: {
+            name: { type: 'string', minLength: 2, maxLength: 80 },
+            latitude: { type: 'number', minimum: -90, maximum: 90 },
+            longitude: { type: 'number', minimum: -180, maximum: 180 },
+            radiusKm: { type: 'number', minimum: 0.1, maximum: 30 },
+            deliveryFee: { type: 'number', minimum: 0, maximum: 500, description: 'The zone delivery fee in TRY.' },
+            reason: { type: 'string', minLength: 3, maxLength: 500 },
+          },
+        },
+      },
+      {
+        method: 'patch',
+        path: '/{id}',
+        summary: 'Update a zone: name, centre, radius, fee or active state (ops.act, reason required)',
+        permissions: ['ops.act'],
+        statusCode: 200,
+        response: 'object',
+        responseSchema: 'AdminZoneRow',
+        requestBody: {
+          required: ['reason'],
+          properties: {
+            name: { type: 'string', minLength: 2, maxLength: 80 },
+            latitude: { type: 'number', minimum: -90, maximum: 90 },
+            longitude: { type: 'number', minimum: -180, maximum: 180 },
+            radiusKm: { type: 'number', minimum: 0.1, maximum: 30 },
+            deliveryFee: { type: 'number', minimum: 0, maximum: 500 },
+            isActive: { type: 'boolean' },
+            reason: { type: 'string', minLength: 3, maxLength: 500 },
+          },
+        },
+      },
+      {
+        method: 'delete',
+        path: '/{id}',
+        summary: 'Delete a zone; refused while restaurants are still assigned to it (ops.act, reason required)',
+        permissions: ['ops.act'],
+        statusCode: 200,
+        response: 'object',
+        requestBody: { required: ['reason'], properties: { reason: { type: 'string', minLength: 3, maxLength: 500 } } },
+      },
+      {
+        method: 'get',
+        path: '/restaurant/{restaurantId}',
+        summary: 'The zones a restaurant serves, name-ordered (support.read)',
+        permissions: ['support.read'],
+        statusCode: 200,
+        response: 'object',
+        responseSchema: 'AdminZoneRow',
+      },
+    ],
+  },
+  {
     service: 'restaurants',
     publicPrefix: '/api/admin/restaurants',
     routes: [
@@ -825,6 +915,21 @@ export const ADMIN_SERVICE_DEFINITIONS: readonly {
         response: 'paginated',
         responseSchema: 'StaffRestaurantRow',
         query: [...ADMIN_PAGE_QUERY],
+      },
+      {
+        method: 'patch',
+        path: '/{id}/delivery-radius',
+        summary: 'Set or clear the delivery radius as staff (ops.act, reason required)',
+        permissions: ['ops.act'],
+        statusCode: 200,
+        response: 'object',
+        requestBody: {
+          required: ['deliveryRadiusKm', 'reason'],
+          properties: {
+            deliveryRadiusKm: { type: 'number', minimum: 0.01, maximum: 50, nullable: true },
+            reason: { type: 'string', minLength: 3, maxLength: 500 },
+          },
+        },
       },
       {
         method: 'post',
@@ -930,6 +1035,30 @@ export const ADMIN_SERVICE_DEFINITIONS: readonly {
           type: 'object',
           required: ['reason'],
           properties: { reason: { type: 'string', minLength: 3, maxLength: 500, description: 'Why, for the audit log.' } },
+        },
+      },
+      {
+        method: 'get',
+        path: '/{id}/zones',
+        summary: 'List the zones this restaurant serves (support.read)',
+        permissions: ['support.read'],
+        statusCode: 200,
+        response: 'object',
+        responseSchema: 'AdminZoneRow',
+      },
+      {
+        method: 'put',
+        path: '/{id}/zones',
+        summary: "Replace the restaurant's zone assignments; an empty list returns it to the radius rule (ops.act, reason required)",
+        permissions: ['ops.act'],
+        statusCode: 200,
+        response: 'object',
+        requestBody: {
+          required: ['zoneIds', 'reason'],
+          properties: {
+            zoneIds: { type: 'array', items: { type: 'string', format: 'uuid' } },
+            reason: { type: 'string', minLength: 3, maxLength: 500 },
+          },
         },
       },
     ],
@@ -1554,6 +1683,7 @@ const baseSchemas = {
       longitude: { type: 'number', nullable: true },
       deliveryRadiusKm: { type: 'number', description: 'Effective radius, including the configured default.' },
       distanceKm: { type: 'number', description: 'Present only when lat and lng are supplied to the list endpoint.' },
+      deliveryZones: { type: 'array', description: 'Faz 5.1: the active zones this restaurant serves; empty = the plain radius rule.', items: { type: 'object', required: ['id', 'name', 'deliveryFee', 'latitude', 'longitude', 'radiusKm'], properties: { id: { type: 'string', format: 'uuid' }, name: { type: 'string' }, deliveryFee: { type: 'string', example: '29.90' }, latitude: { type: 'number' }, longitude: { type: 'number' }, radiusKm: { type: 'number' } } } },
       status: { type: 'string', enum: ['OPEN', 'CLOSED', 'BUSY', 'SUSPENDED'] },
       approvalStatus: {
         type: 'string',

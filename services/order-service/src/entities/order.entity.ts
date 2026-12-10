@@ -76,6 +76,23 @@ export class Order {
   @Column({ type: 'double precision', nullable: true })
   deliveryLongitude!: number | null;
 
+  /**
+   * Faz 5.1: the zone that priced this order's fee, frozen at checkout. Nullable: orders
+   * priced by the flat platform fee (no zone covers the point) have no zone. No FK on
+   * purpose — the zone can be deleted later; the snapshot is what the order keeps.
+   */
+  @Column({ type: 'uuid', nullable: true })
+  deliveryZoneId!: string | null;
+
+  /** The zone's staff-facing name at checkout; for support and finance traces. */
+  @Column({ type: 'varchar', length: 80, nullable: true })
+  deliveryZoneName!: string | null;
+
+  /** The zone's fee that made it into `deliveryFee`; null when the platform fee applied. */
+  @Column('decimal', { precision: 10, scale: 2, nullable: true })
+  deliveryZoneFee!: string | null;
+
+
   /** The customer's first name at checkout (#154), for the kitchen. Never the full name or contact data. */
   @Column({ type: 'varchar', length: 60, nullable: true })
   customerFirstName!: string | null;

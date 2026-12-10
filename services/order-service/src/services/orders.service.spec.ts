@@ -41,6 +41,7 @@ describe('OrdersService', () => {
     deliveryNotes: null,
     deliveryLatitude: null,
     deliveryLongitude: null,
+    deliveryZoneId: null, deliveryZoneName: null, deliveryZoneFee: null,
     cancelledBy: null,
     cancellationReason: null,
     cancellationNote: null,
@@ -94,6 +95,7 @@ describe('OrdersService', () => {
     cartClient.getValidatedCart = jest.fn((auth: string) => cartClient.getCart(auth));
 
     restaurantClient = {
+      zoneAtPoint: jest.fn().mockResolvedValue(null),
       getRestaurant: jest.fn(),
       assertOwnership: jest.fn(),
     } as unknown as jest.Mocked<RestaurantServiceClient>;

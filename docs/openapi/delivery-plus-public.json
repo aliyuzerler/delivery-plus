@@ -2889,7 +2889,7 @@
     },
     "/api/orders/quote": {
       "get": {
-        "summary": "Price the current cart: subtotal, delivery fee and total (TRY)",
+        "summary": "Price the current cart: subtotal, delivery fee and total (TRY). Faz 5.1: lat/lng price the zone fee when the point is in a zone",
         "tags": [
           "orders"
         ],
@@ -6370,6 +6370,43 @@
           "distanceKm": {
             "type": "number",
             "description": "Present only when lat and lng are supplied to the list endpoint."
+          },
+          "deliveryZones": {
+            "type": "array",
+            "description": "Faz 5.1: the active zones this restaurant serves; empty = the plain radius rule.",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "name",
+                "deliveryFee",
+                "latitude",
+                "longitude",
+                "radiusKm"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "deliveryFee": {
+                  "type": "string",
+                  "example": "29.90"
+                },
+                "latitude": {
+                  "type": "number"
+                },
+                "longitude": {
+                  "type": "number"
+                },
+                "radiusKm": {
+                  "type": "number"
+                }
+              }
+            }
           },
           "status": {
             "type": "string",

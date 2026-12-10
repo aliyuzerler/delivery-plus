@@ -28,6 +28,8 @@ export class PublicRestaurantDto {
 
   @ApiProperty({ description: 'Effective delivery radius in kilometers.', example: 5 })
   deliveryRadiusKm!: number;
+  /** Faz 5.1: the active zones this restaurant serves; empty = the plain radius rule. */
+  deliveryZones!: { id: string; name: string; deliveryFee: string; latitude: number; longitude: number; radiusKm: number }[];
 
   @ApiPropertyOptional({ description: 'Distance from the query point, in kilometers.', example: 2.4 })
   distanceKm?: number;

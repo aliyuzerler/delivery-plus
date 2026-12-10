@@ -1,7 +1,9 @@
-import { Controller, ForbiddenException, Get, HttpCode, HttpStatus, NotFoundException, Param, ParseUUIDPipe, Req, UseGuards } from '@nestjs/common';
+import { BadRequestException, Controller, ForbiddenException, Get, HttpCode, HttpStatus, NotFoundException, Param, ParseUUIDPipe, Query, Req, UseGuards } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
 import { JwtAuthGuard, Roles, RolesGuard, UserRole } from '@food-delivery/shared';
 import { RestaurantsRepository } from '../repositories/restaurants.repository';
+import { ZonesRepository } from '../repositories/zones.repository';
+import { InternalAuthGuard } from '../guards/internal-auth.guard';
 import { PayoutProfilesRepository } from '../repositories/payout-profiles.repository';
 
 /** The services allowed to read a restaurant's settlement state (Faz 2.4). */
@@ -17,7 +19,34 @@ export class InternalRestaurantsController {
   constructor(
     private readonly restaurants: RestaurantsRepository,
     private readonly profiles: PayoutProfilesRepository,
+    private readonly zonesRepo: ZonesRepository,
   ) {}
+
+  /**
+   * Faz 5.1: which active zone covers this point, nearest zone first. HMAC-signed internal
+   * request (the ownership-check pattern), so order-service can price and gate checkout by
+   * the same rule the public list applies. `{ zone: null }` is a normal answer: no zone
+   * covers the point, so the flat platform fee applies.
+   */
+  @Get('zones/at-point')
+  @UseGuards(InternalAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  async zoneAtPoint(
+    @Query('lat') lat: string,
+    @Query('lng') lng: string,
+  ): Promise<{ zone: { id: string; name: string; deliveryFee: string; latitude: number; longitude: number; radiusKm: number } | null }> {
+    const latitude = Number(lat);
+    const longitude = Number(lng);
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+      throw new BadRequestException('lat and lng must be numbers');
+    }
+    const [zone] = await this.zonesRepo.zonesAtPoint(latitude, longitude);
+    return {
+      zone: zone
+        ? { id: zone.id, name: zone.name, deliveryFee: zone.deliveryFee, latitude: zone.latitude, longitude: zone.longitude, radiusKm: Number(zone.radiusKm) }
+        : null,
+    };
+  }
 
   @Get('by-owner/:ownerId')
   @UseGuards(JwtAuthGuard, RolesGuard)

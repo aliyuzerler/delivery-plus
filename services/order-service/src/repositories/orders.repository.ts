@@ -45,6 +45,7 @@ export class OrdersRepository {
     delivery: DeliveryAddress,
     event: OrderEventBuilder,
     customerFirstName: string | null = null,
+    deliveryZone: { deliveryZoneId: string; deliveryZoneName: string; deliveryZoneFee: string } | null = null,
   ): Promise<Order> {
     const order = this.repo.create({
       customerFirstName,
@@ -53,6 +54,9 @@ export class OrdersRepository {
       status: OrderStatus.CREATED,
       totalAmount: pricing.totalAmount,
       subtotalAmount: pricing.subtotalAmount,
+      deliveryZoneId: deliveryZone?.deliveryZoneId ?? null,
+      deliveryZoneName: deliveryZone?.deliveryZoneName ?? null,
+      deliveryZoneFee: deliveryZone?.deliveryZoneFee ?? null,
       deliveryFee: pricing.deliveryFee,
       driverFeeShare: pricing.driverFeeShare,
       platformFeeShare: pricing.platformFeeShare,

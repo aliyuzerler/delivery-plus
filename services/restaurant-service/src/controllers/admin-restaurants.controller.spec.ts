@@ -41,6 +41,7 @@ describe('InternalRestaurantsController (#214)', () => {
   const controller = new InternalRestaurantsController(
     restaurants as never,
     profiles as never,
+    {} as never,
   );
 
   it('is SYSTEM-only, gives user-service the ids, and refuses other services', async () => {
@@ -53,7 +54,7 @@ describe('InternalRestaurantsController (#214)', () => {
 describe('InternalRestaurantsController.settlement (Faz 2.4 / ADR-003)', () => {
   const restaurants = { findByOwner: jest.fn() };
   const profiles = { findByRestaurantId: jest.fn() };
-  const controller = new InternalRestaurantsController(restaurants as never, profiles as never);
+  const controller = new InternalRestaurantsController(restaurants as never, profiles as never, {} as never);
   const asPaymentService = { user: { sub: 'system:payment-service' } };
 
   it('is SYSTEM-only and payment-service-only', () => {

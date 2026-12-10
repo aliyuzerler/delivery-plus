@@ -11,8 +11,12 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { Restaurant } from '../../entities/restaurant.entity';
 import { RestaurantReview } from '../../entities/restaurant-review.entity';
 import { RestaurantPayoutProfile } from '../../entities/restaurant-payout-profile.entity';
+import { DeliveryZone, RestaurantDeliveryZone } from '../../entities/delivery-zone.entity';
 import { RestaurantsRepository } from '../../repositories/restaurants.repository';
 import { PayoutProfilesRepository } from '../../repositories/payout-profiles.repository';
+import { ZonesRepository } from '../../repositories/zones.repository';
+import { AdminZonesService } from '../../services/admin-zones.service';
+import { AdminZonesController, AdminRestaurantZonesController } from '../../controllers/admin-zones.controller';
 import { RestaurantsService } from '../../services/restaurants.service';
 import { PayoutProfilesService } from '../../services/payout-profiles.service';
 import { RestaurantsController } from '../../controllers/restaurants.controller';
@@ -25,13 +29,13 @@ import { PaymentOnboardingClient } from '../../common/payment-onboarding.client'
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Restaurant, RestaurantReview, RestaurantPayoutProfile]),
+    TypeOrmModule.forFeature([Restaurant, RestaurantReview, RestaurantPayoutProfile, DeliveryZone, RestaurantDeliveryZone]),
     JwtModule.registerAsync({
       useFactory: (config: AppConfig) => ({ secret: config.jwtSecret }),
       inject: [APP_CONFIG],
     }),
   ],
-  controllers: [RestaurantsController, PayoutProfilesController, AdminRestaurantsController, AdminRestaurantActionsController, InternalRestaurantsController],
+  controllers: [RestaurantsController, PayoutProfilesController, AdminRestaurantsController, AdminRestaurantActionsController, InternalRestaurantsController, AdminZonesController, AdminRestaurantZonesController],
   providers: [
     RestaurantsService,
     RestaurantsRepository,
@@ -44,6 +48,10 @@ import { PaymentOnboardingClient } from '../../common/payment-onboarding.client'
     SystemTokenService,
     PayoutProfilesRepository,
     PayoutProfilesService,
+    ZonesRepository,
+    AdminZonesService,
+    ZonesRepository,
+    AdminZonesService,
     PaymentOnboardingClient,
   ],
 })
