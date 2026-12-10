@@ -1,29 +1,29 @@
-# Runbooks
+# Runbook'lar
 
-Operational notes and incident-response guides live here.
+Operasyonel notlar ve olay müdahale kılavuzları burada yaşar.
 
-## Starter sections
+## Başlangıç bölümleri
 
-- Service startup and healthchecks
-- Kafka topic checks
-- PostgreSQL and Redis verification
-- Common production incident flow
-- Rollback and recovery steps
+- Servis başlatma ve sağlık kontrolleri
+- Kafka konu denetimleri
+- PostgreSQL ve Redis doğrulaması
+- Yaygın üretim olay akışı
+- Geri alma ve kurtarma adımları
 
-## Available runbooks
+## Mevcut runbook'lar
 
-- [Local stack troubleshooting](./local-stack-troubleshooting.md) - Compose validation, healthcheck limitations, migrations, Kafka, and Redis checks
-- [Create the first super admin](./bootstrap-admin.md) - one-time staff bootstrap per environment (#202)
-- [Verification emails through Amazon SES](./email-ses.md) - domain DKIM/SPF/DMARC, leaving the sandbox, a send-only IAM policy (#203)
-- [Pull request emails](./pr-email-notifications.md) - the branded team email on every opened and merged pull request, in every repository: secrets, adding it to a repo, changing the template
+- [Yerel yığın sorun giderme](./local-stack-troubleshooting.md) - Compose doğrulaması, sağlık kontrolü sınırları, migrasyonlar, Kafka ve Redis denetimleri
+- [İlk süper admini oluşturma](./bootstrap-admin.md) - ortam başına tek seferlik personel kurulumu (#202)
+- [Amazon SES ile doğrulama e-postaları](./email-ses.md) - etki alanı DKIM/SPF/DMARC, sandbox'tan çıkma, yalnızca-gönderim IAM politikası (#203)
+- [Pull request e-postaları](./pr-email-notifications.md) - her depoda açılan ve birleştirilen her pull request için markalı ekip e-postası: sırlar, bir depoya ekleme, şablonu değiştirme
 
-## Suggested format
+## Önerilen biçim
 
-Each runbook should be a focused guide with:
+Her runbook şu bölümlerden oluşan odaklı bir rehber olmalıdır:
 
-1. Purpose
-2. Symptoms and detection
-3. Investigation steps
-4. Mitigation
-5. Recovery verification
-6. Ownership and follow-up
+1. Amaç
+2. Belirtiler ve algılama
+3. Soruşturma adımları
+4. Azaltma
+5. Kurtarma doğrulaması
+6. Sahiplik ve takip

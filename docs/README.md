@@ -1,23 +1,23 @@
-# Contributor Documentation
+# Katkıcı Dokümantasyonu
 
-This folder is the main human-readable documentation hub for the repository.
+Bu klasör, deponun ana insan-okur dokümantasyon merkezidir.
 
-## Start here
+## Buradan başlayın
 
-- [Overview](../README.md) – project summary and quick start
-- [Current state](../.project-context/16-current-state.md) – what is implemented, partial, and missing today; toolchain; CI; recent changes
-- [Production roadmap](./roadmap/production.md) – the milestone order, the rules for every issue, and the owner decisions
-- [Architecture](./architecture.md) – service boundaries and communication model
-- [Media and storage](../.project-context/15-media-and-storage.md) – S3-compatible image uploads, key layout, and security rules
-- [Deployment](./deployment.md) – Docker, environment variables, and runtime setup
-- [Services index](./services.md) – links to all service-level docs
-- [ADR index](./adr/README.md) – architecture decision records
-- [Runbooks](./runbooks/README.md) – operational playbooks and incident guides
-- [E2E environment](./e2e.md) – the isolated E2E stack, `seed:e2e` and how UI tests use it
-- [API testing](./api-testing.md) – exercising the public API by hand
-- [Engineering library](./books/README.md) – a curriculum (books, labs, case studies, teaching ADRs) built on this codebase
+- [Genel bakış](../README.md) – proje özeti ve hızlı başlangıç
+- [Mevcut durum](../.project-context/16-current-state.md) – bugün uygulanmış, kısmen uygulanmış ve eksik olanlar; araç zinciri; CI; son değişiklikler
+- [Üretim yol haritası](./roadmap/production.md) – kilometre taşı sırası, her issue için kurallar ve sahip kararları
+- [Mimari](./architecture.md) – servis sınırları ve iletişim modeli
+- [Medya ve depolama](../.project-context/15-media-and-storage.md) – S3 uyumlu görsel yüklemeleri, anahtar düzeni ve güvenlik kuralları
+- [Dağıtım](./deployment.md) – Docker, ortam değişkenleri ve çalışma zamanı kurulumu
+- [Servis dizini](./services.md) – tüm servis düzeyindeki dokümanlara bağlantılar
+- [ADR dizini](./adr/README.md) – mimari karar kayıtları
+- [Runbook'lar](./runbooks/README.md) – operasyonel rehberler ve olay kılavuzları
+- [E2E ortamı](./e2e.md) – izole E2E yığını, `seed:e2e` ve UI testlerinin onu nasıl kullandığı
+- [API testi](./api-testing.md) – genel API'yi elle denemek
+- [Mühendislik kitaplığı](./books/README.md) – bu kod tabanı üzerine kurulmuş bir müfredat (kitaplar, laboratuvarlar, vaka çalışmaları, öğretici ADR'ler)
 
-## Service docs
+## Servis dokümanları
 
 - [API Gateway](./services/api-gateway.md)
 - [Auth Service](./services/auth-service.md)
@@ -32,8 +32,8 @@ This folder is the main human-readable documentation hub for the repository.
 - [Tracking Service](./services/tracking-service.md)
 - [Notification Service](./services/notification-service.md)
 
-## Notes
+## Notlar
 
-The project is structured as a Node.js 22 + NestJS 10 microservice platform with PostgreSQL 16, Redis 7, Kafka, and S3-compatible object storage backing the domain services. For implementation details, prefer the service pages and the root README; planned roadmap work must not be read as implemented behavior.
+Proje, etkialanı servislerini PostgreSQL 16, Redis 7, Kafka ve S3 uyumlu nesne deposu destekleyen bir Node.js 22 + NestJS 10 mikroservis platformu olarak yapılandırılmıştır. Uygulama ayrıntıları için servis sayfalarını ve kök README'yi tercih edin; yol haritasındaki planlı işler uygulanmış davranış olarak okunmamalıdır.
 
-AI agents and new contributors should also read [../.project-context/00-INDEX.md](../.project-context/00-INDEX.md), the architecture knowledge base, before changing code.
+Yapay zekâ ajanları ve yeni katkıcılar, kod değiştirmeden önce mimari bilgi tabanı olan [../.project-context/00-INDEX.md](../.project-context/00-INDEX.md) dosyasını da okumalıdır.

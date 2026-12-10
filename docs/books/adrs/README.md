@@ -1,30 +1,30 @@
-# Teaching ADRs
+# Öğretici ADR'ler
 
-[Library index](../README.md)
+[Kitaplık dizini](../README.md)
 
-An **Architecture Decision Record** captures one decision: its context, the choice, the alternatives and the consequences. It is written so a future engineer understands *why* without having to ask.
+Bir **Mimari Karar Kaydı** (ADR) tek bir kararı yakalar: bağlamı, seçimi, alternatifleri ve sonuçları. Gelecekteki bir mühendisin sormak zorunda kalmadan *nedeni* anlaması için yazılır.
 
-The project's official ADRs live in [`docs/adr/`](../../adr/README.md). Today that folder has one, [ADR 001: Internal Service Authentication](../../adr/001-internal-service-authentication.md), and a template.
+Projenin resmî ADR'leri [`docs/adr/`](../../adr/README.md) klasöründedir. Bugün o klasörde biri var — [ADR 001: Servis içi kimlik doğrulama](../../adr/001-internal-service-authentication.md) — ve bir şablon.
 
-The ADRs in this folder are **teaching ADRs**:
-- **Reconstructed** (0001–0009): the decision is already in the code but was never written down. Each one records what the code does and the reasoning that best explains it. Where the original motive is unknown, the ADR says so instead of inventing a history.
-- **Proposed** (0010): not implemented; tracked in an issue.
+Bu klasördeki ADR'ler **öğretici ADR'lerdir**:
+- **Yeniden kurulan (reconstructed)** (0001-0009): karar zaten koddadır ama hiç yazılmamıştır. Her biri kodun ne yaptığını ve onu en iyi açıklayan gerekçeyi kaydeder. Özgün motivasyon bilinmiyorsa ADR, tarih uydurmak yerine bunu açıkça söyler.
+- **Önerilen (proposed)** (0010): uygulanmamıştır; bir issue'da izlenir.
 
-| ADR | Decision | Status |
+| ADR | Karar | Durum |
 | --- | --- | --- |
-| [0001](0001-kafka-for-lifecycle-events.md) | Kafka for order, payment and delivery lifecycle events | Accepted (reconstructed) |
-| [0002](0002-redis-for-carts.md) | Carts live in Redis, not PostgreSQL | Accepted (reconstructed) |
-| [0003](0003-redis-for-current-location.md) | Driver's current location in Redis with a TTL | Accepted (reconstructed) |
-| [0004](0004-orderid-partition-key.md) | Every event keyed by `orderId` | Accepted (reconstructed) |
-| [0005](0005-polling-before-websockets.md) | Customer app polls; no WebSockets yet | Accepted (reconstructed) |
-| [0006](0006-no-deliveryid-on-order.md) | Orders don't store `deliveryId`; look up by order | Accepted (reconstructed) |
-| [0007](0007-presigned-s3-uploads.md) | Media through presigned POST to S3-compatible storage | Accepted (reconstructed) |
-| [0008](0008-payment-state-ownership.md) | Payment-service owns payment state; order status converges by CAS | Accepted (reconstructed) |
-| [0009](0009-delivery-ownership-enforcement.md) | Delivery access delegated to order-service ownership | Accepted (reconstructed) |
-| [0010](0010-transactional-outbox.md) | Transactional outbox for events | **Proposed** (#98) |
+| [0001](0001-kafka-for-lifecycle-events.md) | Sipariş, ödeme ve teslimat yaşam döngüsü olayları için Kafka | Kabul edildi (yeniden kurulan) |
+| [0002](0002-redis-for-carts.md) | Sepetler PostgreSQL'de değil Redis'te yaşar | Kabul edildi (yeniden kurulan) |
+| [0003](0003-redis-for-current-location.md) | Sürücünün anlık konumu TTL ile Redis'te | Kabul edildi (yeniden kurulan) |
+| [0004](0004-orderid-partition-key.md) | Her olay `orderId` ile anahtarlanır | Kabul edildi (yeniden kurulan) |
+| [0005](0005-polling-before-websockets.md) | Müşteri uygulaması yoklar; henüz WebSockets yok | Kabul edildi (yeniden kurulan) |
+| [0006](0006-no-deliveryid-on-order.md) | Siparişler `deliveryId` saklamaz; siparişle arama yapılır | Kabul edildi (yeniden kurulan) |
+| [0007](0007-presigned-s3-uploads.md) | Medya, S3 uyumlu depoya ön imzalı POST ile | Kabul edildi (yeniden kurulan) |
+| [0008](0008-payment-state-ownership.md) | Ödeme durumunu payment-service sahiplenir; sipariş durumu CAS ile yakınsar | Kabul edildi (yeniden kurulan) |
+| [0009](0009-delivery-ownership-enforcement.md) | Teslimat erişimi, order-service sahipliğine devredilir | Kabul edildi (yeniden kurulan) |
+| [0010](0010-transactional-outbox.md) | Olaylar için işlemsel outbox | **Önerildi** (#98) |
 
-## Exercise
+## Alıştırma
 
-Pick one teaching ADR and argue the opposite decision in writing. Then list what would have to be true for your alternative to win. That habit is what [Book 29](../29-senior-engineering-judgment.md) is about.
+Bir öğretici ADR seçin ve karşıtı kararı yazılı olarak savunun. Sonra alternatifinizin kazanması için neyin doğru olması gerektiğini listeleyin. Bu alışkanlık, [Kitap 29](../29-senior-engineering-judgment.md)'un konusudur.
 
-When a teaching ADR is adopted by the team, copy it into `docs/adr/` with the next number and the template's format.
+Bir öğretici ADR ekib tarafından benimsendiğinde, onu `docs/adr/` klasörüne sıradaki numarayla ve şablonun biçimiyle kopyalayın.

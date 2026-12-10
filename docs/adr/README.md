@@ -1,13 +1,13 @@
-# ADRs
+# ADR'ler
 
-This folder stores architecture decision records for significant choices in the platform.
+Bu klasör, platformdaki önemli seçimler için mimari karar kayıtlarını saklar.
 
-## Template
+## Şablon
 
-- [ADR template](./adr-template.md)
-- [ADR 001: Internal Service Authentication](./001-internal-service-authentication.md)
-- [ADR 002: Admin API conventions](./002-admin-api.md)
+- [ADR şablonu](./adr-template.md)
+- [ADR 001: Servis içi kimlik doğrulama](./001-internal-service-authentication.md)
+- [ADR 002: Admin API kuralları](./002-admin-api.md)
 
-## Suggested usage
+## Önerilen kullanım
 
-When a design decision affects multiple services, APIs, infrastructure, or event contracts, create a new ADR with a short, decision-focused summary and record the tradeoffs.
+Bir tasarım kararı birden fazla servisi, API'yi, altyapıyı veya olay sözleşmelerini etkilediğinde, kısa ve karar odaklı bir özetle yeni bir ADR oluşturun ve ödünleşimleri (trade-off) kaydedin.
